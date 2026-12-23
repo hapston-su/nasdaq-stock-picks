@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nasdaq Pick of the Day</title>
+  <meta name="description" content="One AI-researched Nasdaq stock pick every trading day, with a full public track record, post-mortems on misses, and a community forum.">
+  <meta property="og:title" content="Nasdaq Pick of the Day">
+  <meta property="og:description" content="Daily AI-researched Nasdaq pick with an honest, public track record.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#today"><span class="brand-mark">▲</span> Nasdaq Pick of the Day</a>
+      <nav class="mainnav" aria-label="Main">
+        <a href="#today" data-nav="today">Today</a>
+        <a href="#history" data-nav="history">History</a>
+        <a href="#community" data-nav="community">Community</a>
+        <a href="#method" data-nav="method">How it works</a>
+      </nav>
+      <div class="account" id="account">
+        <button class="btn btn-small" id="signin-btn" type="button">Sign in</button>
+        <span class="who" id="who" hidden></span>
+        <button class="btn btn-small btn-ghost" id="signout-btn" type="button" hidden>Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div id="view" aria-live="polite"><p class="muted">Loading…</p></div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p><strong>Not investment advice.</strong> Picks are produced by an AI research team for education and tracking. They can be wrong, prices come from public sources and may contain errors, and past results do not predict future results. Do your own research.</p>
+      <p class="muted"><strong>Privacy:</strong> to understand who uses the site, each visit is logged with its date and time, IP address, approximate location (city/country, derived from the IP), page and browser type. Only the site owner can see this log, it is not shared or sold, and entries are deleted after 90 days. Accounts store your email and display name; posts and comments are public. Contact the site owner to have your data removed.</p>
+      <p class="muted" id="data-stamp"></p>
+    </div>
+  </footer>
+
+  <dialog id="auth-dialog" class="dialog" aria-labelledby="auth-title">
+    <form method="dialog" class="dialog-close-row"><button class="btn btn-ghost btn-small" aria-label="Close">✕</button></form>
+    <h2 id="auth-title">Sign in or create an account</h2>
+    <div id="auth-step-email">
+      <p class="muted">Enter your email. We’ll send you a 6-digit code — no password needed.</p>
+      <form id="email-form" class="stack">
+        <label>Email <input type="email" id="auth-email" required autocomplete="email" placeholder="you@example.com"></label>
+        <button class="btn" type="submit">Send code</button>
+      </form>
+    </div>
+    <div id="auth-step-code" hidden>
+      <p class="muted">We sent a code to <strong id="auth-email-shown"></strong>. It expires in about an hour.</p>
+      <form id="code-form" class="stack">
+        <label>6-digit code <input type="text" id="auth-code" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required autocomplete="one-time-code"></label>
+        <button class="btn" type="submit">Verify and sign in</button>
+        <button class="btn btn-ghost" type="button" id="auth-back">Use a different email</button>
+      </form>
+    </div>
+    <div id="auth-step-name" hidden>
+      <p class="muted">Welcome! Choose the name other members will see.</p>
+      <form id="name-form" class="stack">
+        <label>Display name <input type="text" id="auth-name" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_. \-]{3,30}"></label>
+        <button class="btn" type="submit">Save</button>
+      </form>
+    </div>
+    <p class="form-msg" id="auth-msg" role="status"></p>
+  </dialog>
+</body>
+</html>

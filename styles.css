@@ -90,3 +90,6 @@ input:focus, textarea:focus, .btn:focus-visible, .chip:focus-visible, a:focus-vi
 .chart .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
 
 main.wrap { padding-top: 24px; padding-bottom: 40px; }
+.lede { font-size: 17px; color: var(--muted, #666); max-width: 760px; margin: 4px 0 12px; }
+.plain { font-size: 17px; font-weight: 600; margin: 12px 0; }
+details > summary { color: var(--accent); margin: 6px 0; }

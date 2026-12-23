@@ -1,30 +1,31 @@
 {
- "updated_at": "2026-12-22T23:30:00Z",
- "briefs": [
-  {
-   "date": "2026-12-22",
-   "headline": "Chip stocks slid after Congress passed AI-chip export curbs, ending a four-day rally, while energy and defensive sectors gained.",
-   "market_summary": "The S&P 500 fell 0.42% to 7,318.07, the Nasdaq Composite lost 1.08% to 24,745.98 and the Dow was nearly flat (-0.04%) at 49,781.23. Congress sent an AI-chip and chipmaking-tool export-control package to the President, and S&P Global cut Nvidia's credit rating to AA-. Semiconductors were the weakest group (SMH -4.7%), with Cadence -13.9%, Coherent -12.6%, Synopsys -10.7%, AMD -5.8% and Nvidia -4.6%. Conference Board consumer confidence fell to 92.2 from 102.4, its largest monthly drop since April 2020, while WTI crude rose about 3.5% on tanker attacks near the Strait of Hormuz. Energy led the sectors; Gilead (+3.8%, FDA approval), Amrize (+4.3%, Elliott stake) and natural-gas producers were among the large-cap gainers.",
-   "themes": "Policy risk hit AI hardware as the market priced the export bill broadly, including chip-design software and optics, even where the bill's reach is uncertain. Money rotated toward energy, staples and healthcare as consumer confidence slumped. The backdrop is hawkish: the 10-year yield is about 5%, a January Fed hike is widely expected, PCE and GDP are due Wednesday, and trading will be thin over the holiday.",
-   "scoring_summary": "No calls were due today. This is the desk's first edition, so there is no track record yet.",
-   "lessons": "First edition, so these are baseline rules rather than lessons from misses. (1) Do not chase single-day headline moves with High confidence; this downgraded the Anthropic Short to Avoid. (2) In a holiday-thin week with PCE and a hawkish Fed, prefer Medium or Low; every call today is Low. (3) Treat Avoid as a mild bearish bet, because it is graded wrong if the stock rises 1% or more; three Avoids (META, TSLA, AMRZ) are flagged as bets against momentum. (4) Never publish an unverified entry price: XOM, COST and EQT were researched but dropped because their official closes could not be confirmed, and were replaced with TSLA, GOOGL and ANT.",
-   "snapshot": [
+  "updated_at": "2026-12-22T23:30:00Z",
+  "briefs": [
     {
-     "index": "Nasdaq Composite",
-     "close": 24745.98,
-     "change_pct": -1.08
-    },
-    {
-     "index": "S&P 500",
-     "close": 7318.07,
-     "change_pct": -0.42
-    },
-    {
-     "index": "Dow Jones",
-     "close": 49781.23,
-     "change_pct": -0.04
+      "date": "2026-12-22",
+      "headline": "Chip stocks slid after Congress passed AI-chip export curbs, ending a four-day rally, while energy and defensive sectors gained.",
+      "market_summary": "The S&P 500 fell 0.42% to 7,318.07, the Nasdaq Composite lost 1.08% to 24,745.98 and the Dow was nearly flat (-0.04%) at 49,781.23. Congress sent an AI-chip and chipmaking-tool export-control package to the President, and S&P Global cut Nvidia's credit rating to AA-. Semiconductors were the weakest group (SMH -4.7%), with Cadence -13.9%, Coherent -12.6%, Synopsys -10.7%, AMD -5.8% and Nvidia -4.6%. Conference Board consumer confidence fell to 92.2 from 102.4, its largest monthly drop since April 2020, while WTI crude rose about 3.5% on tanker attacks near the Strait of Hormuz. Energy led the sectors; Gilead (+3.8%, FDA approval), Amrize (+4.3%, Elliott stake) and natural-gas producers were among the large-cap gainers.",
+      "themes": "Policy risk hit AI hardware as the market priced the export bill broadly, including chip-design software and optics, even where the bill's reach is uncertain. Money rotated toward energy, staples and healthcare as consumer confidence slumped. The backdrop is hawkish: the 10-year yield is about 5%, a January Fed hike is widely expected, PCE and GDP are due Wednesday, and trading will be thin over the holiday.",
+      "scoring_summary": "No calls were due today. This is the desk's first edition, so there is no track record yet.",
+      "lessons": "First edition, so these are baseline rules rather than lessons from misses. (1) Do not chase single-day headline moves with High confidence; this downgraded the Anthropic Short to Avoid. (2) In a holiday-thin week with PCE and a hawkish Fed, prefer Medium or Low; every call today is Low. (3) Treat Avoid as a mild bearish bet, because it is graded wrong if the stock rises 1% or more; three Avoids (META, TSLA, AMRZ) are flagged as bets against momentum. (4) Never publish an unverified entry price: XOM, COST and EQT were researched but dropped because their official closes could not be confirmed, and were replaced with TSLA, GOOGL and ANT.",
+      "snapshot": [
+        {
+          "index": "Nasdaq Composite",
+          "close": 24745.98,
+          "change_pct": -1.08
+        },
+        {
+          "index": "S&P 500",
+          "close": 7318.07,
+          "change_pct": -0.42
+        },
+        {
+          "index": "Dow Jones",
+          "close": 49781.23,
+          "change_pct": -0.04
+        }
+      ],
+      "plain_summary": "US stocks fell, led by chip companies, after Congress passed new limits on selling AI chips abroad. Energy and healthcare stocks rose instead. Investors are also cautious because a key US consumer survey dropped sharply and an interest-rate rise is expected in January."
     }
-   ]
-  }
- ]
+  ]
 }

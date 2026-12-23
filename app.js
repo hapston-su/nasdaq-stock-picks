@@ -25,6 +25,26 @@ const tone = (v) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '');
 const fmtDate = (s) => { if (!s) return '—'; const d = new Date(String(s).slice(0, 10) + 'T12:00:00Z'); return isNaN(d) ? s : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
 const fmtTime = (s) => new Date(s).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const pill = (text, kind) => el('span', { class: 'pill pill-' + String(kind || text).toLowerCase(), text });
+const CALL_LABEL = { Long: 'Expect up', Short: 'Expect down', Avoid: 'Stay away' };
+const CALL_HELP = { Long: 'The team expects the price to rise over the next 5 trading days.', Short: 'The team expects the price to fall over the next 5 trading days.', Avoid: 'The team sees no good reason to buy this week.' };
+const OUT_LABEL = { Correct: 'Right', Wrong: 'Wrong', Flat: 'No clear move', Open: 'Waiting' };
+const CONF_HELP = { High: 'the price chart, the company numbers and the news all point the same way', Medium: 'most signals agree, but not all', Low: 'the signals disagree, so this is a weak view' };
+const callPill = (k) => el('span', { class: 'pill pill-' + String(k).toLowerCase(), title: CALL_HELP[k] || '', text: CALL_LABEL[k] || k });
+const outPill = (k) => el('span', { class: 'pill pill-' + String(k || 'Open').toLowerCase(), text: OUT_LABEL[k || 'Open'] || k });
+const confPill = (k) => el('span', { class: 'pill', title: CONF_HELP[k] || '', text: 'Confidence: ' + String(k || '').toLowerCase() });
+const INDEX_HELP = { 'Nasdaq Composite': 'mostly tech companies', 'Nasdaq-100': '100 biggest Nasdaq companies', 'S&P 500': '500 biggest US companies', 'Dow Jones': '30 well-known US companies' };
+function callSentence(c) {
+  const n = c.company || c.ticker;
+  if (c.call === 'Long') return `In short: the team expects ${n} shares to go up over the next week (5 trading days).`;
+  if (c.call === 'Short') return `In short: the team expects ${n} shares to go down over the next week (5 trading days).`;
+  return `In short: the team sees no good reason to buy ${n} this week. “Stay away” counts as right if the price does not rise more than 1%.`;
+}
+const plainOf = (c) => c.simple_summary || c.thesis || '';
+function levels(c) {
+  const tt = toTarget(c), box = (label, v, extra) => el('div', {}, el('span', { class: 'stat-label', text: label }), el('b', { text: usd(v) }), extra || null);
+  return [el('div', { class: 'levels' }, box('Price when picked', c.entry), box('Hoped-for price', c.target, el('span', { class: 'stat-sub ' + tone(c.call === 'Short' ? -tt : tt), text: pct(tt) })), box('Give-up price', c.stop)),
+    el('p', { class: 'meta', text: 'The give-up price is where the idea is clearly failing. Both prices are only guides: the result is judged on the price after 5 trading days.' })];
+}
 const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : null);
 const callReturn = (c) => (c.return_pct == null ? null : c.call === 'Long' ? c.return_pct : c.call === 'Short' ? -c.return_pct : null);
 const toTarget = (c) => (c.target && c.entry ? ((c.target - c.entry) / c.entry) * 100 : null);
@@ -184,18 +204,18 @@ function tvChart(c) {
 /* ---------------- views ---------------- */
 function callDetails(c) {
   const dl = el('dl', { class: 'kv' });
-  [['Thesis', 'thesis'], ['Technical picture', 'technical'], ['Fundamentals', 'fundamental'], ['Catalysts to watch', 'catalysts'], ['Risks', 'risks'], ['Reviewer’s challenge', 'reviewer_note']]
+  [['In plain words', 'simple_summary'], ['Why the team thinks this', 'thesis'], ['What the price chart shows', 'technical'], ['Is the business healthy?', 'fundamental'], ['What could move it this week', 'catalysts'], ['What could go wrong', 'risks'], ['The devil’s advocate (our sceptical reviewer)', 'reviewer_note']]
     .forEach(([label, k]) => { if (c[k]) dl.append(el('dt', { text: label }), el('dd', { text: c[k] })); });
   const src = (c.sources || []).map(safeUrl).filter(Boolean);
   if (src.length) dl.append(el('dt', { text: 'Sources' }), el('dd', {}, ...src.flatMap((u, i) => [i ? ' · ' : '', el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: new URL(u).hostname.replace(/^www\./, '') })])));
   return dl;
 }
 function resultBlock(c) {
-  if (!c.outcome) return el('p', { class: 'note' }, `Open — judged on ${fmtDate(c.horizon_end)} against the ${usd(c.entry)} entry.`);
+  if (!c.outcome) return el('p', { class: 'note' }, `Waiting for the result. On ${fmtDate(c.horizon_end)} the price is compared with ${usd(c.entry)}, the price when picked.`);
   return el('div', { class: 'card', style: 'margin-top:16px' },
-    el('h3', {}, 'Result: ', pill(c.outcome)),
-    el('p', {}, `Closed ${usd(c.exit_price)} on ${fmtDate(c.scored_on || c.horizon_end)}: stock `, el('b', { class: tone(c.return_pct), text: pct(c.return_pct, 2) }), ` vs S&P 500 ${pct(c.spy_return_pct, 2)}.`),
-    c.post_mortem ? el('div', {}, el('h3', { text: 'Post-mortem' + (c.failure_category ? ' — ' + c.failure_category : '') }), el('p', { text: c.post_mortem })) : null);
+    el('h3', {}, 'Result: ', outPill(c.outcome)),
+    el('p', {}, `Price after 5 trading days (${fmtDate(c.scored_on || c.horizon_end)}): ${usd(c.exit_price)}, a change of `, el('b', { class: tone(c.return_pct), text: pct(c.return_pct, 2) }), `. Over the same days the S&P 500 index (the 500 biggest US companies) moved ${pct(c.spy_return_pct, 2)}.`),
+    c.post_mortem ? el('div', {}, el('h3', { text: 'What went wrong' + (c.failure_category ? ' — ' + c.failure_category : '') }), el('p', { text: c.post_mortem })) : null);
 }
 
 function viewToday() {
@@ -204,33 +224,36 @@ function viewToday() {
   const pick = picks().find((p) => p.date === date) || picks()[0];
   const brief = state.briefs.find((b) => b.date === date) || state.briefs[0];
   const others = state.calls.filter((c) => c.date === date && !c.is_pick);
-  const out = [el('p', { class: 'muted', style: 'margin:0', text: `Edition for ${fmtDate(date)} · based on that day’s close` }), el('h1', { text: 'Nasdaq Pick of the Day' })];
+  const out = [el('p', { class: 'muted', style: 'margin:0', text: `Edition for ${fmtDate(date)} · based on that day’s closing prices` }), el('h1', { text: 'Nasdaq Pick of the Day' }),
+    el('p', { class: 'lede' }, 'One stock a day, explained in plain words — and every result shown afterwards, right or wrong. ', el('a', { href: '#method' }, 'New to stocks? Start here.'))];
   if (brief?.snapshot?.length) {
-    out.push(el('div', { class: 'grid grid-4', style: 'margin:16px 0 8px' }, ...brief.snapshot.map((s) => statCard(s.index, pct(s.change_pct, 2), s.close ? s.close.toLocaleString('en-US') : '', tone(s.change_pct)))));
+    out.push(el('h2', { text: 'How the US market did that day' }), el('div', { class: 'grid grid-4', style: 'margin:8px 0' }, ...brief.snapshot.map((s) => statCard(s.index, pct(s.change_pct, 2), INDEX_HELP[s.index] || '', tone(s.change_pct)))));
   }
   if (pick) {
-    const tt = toTarget(pick);
     out.push(el('div', { class: 'hero', style: 'margin-top:16px' },
       el('div', { class: 'card' },
         el('div', { class: 'meta' }, `${pick.exchange || 'NASDAQ'} · ${pick.sector || ''}`),
         el('div', { style: 'display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0' }, el('span', { class: 'ticker-big', text: pick.ticker }), el('span', { style: 'font-size:18px', text: pick.company })),
-        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, pill(pick.call), el('span', { class: 'pill', text: pick.confidence + ' confidence' }), pick.outcome ? pill(pick.outcome) : pill('Open')),
-        el('div', { class: 'levels' }, el('div', {}, el('span', { class: 'stat-label', text: 'Entry' }), el('b', { text: usd(pick.entry) })), el('div', {}, el('span', { class: 'stat-label', text: 'Target' }), el('b', { text: usd(pick.target) }), el('span', { class: 'stat-sub ' + tone(tt), text: pct(tt) })), el('div', {}, el('span', { class: 'stat-label', text: 'Stop' }), el('b', { text: usd(pick.stop) }))),
-        el('p', { text: pick.thesis }),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, callPill(pick.call), confPill(pick.confidence), outPill(pick.outcome)),
+        el('p', { class: 'plain', text: callSentence(pick) }),
+        ...levels(pick),
+        el('p', { text: plainOf(pick) }),
         pick.pick_note ? el('p', { class: 'note', text: pick.pick_note }) : null,
-        el('p', {}, el('a', { href: '#call/' + pick.id }, 'Full research and discussion →')),
-        el('p', { class: 'meta', text: `Judged after 5 trading days, on ${fmtDate(pick.horizon_end)}.` })),
+        el('p', {}, el('a', { href: '#call/' + pick.id }, 'Read the full research and join the discussion →')),
+        el('p', { class: 'meta', text: `Result checked on ${fmtDate(pick.horizon_end)}, after 5 trading days.` })),
       tvChart(pick)));
   }
   if (brief) {
-    out.push(el('h2', { text: 'Market brief' }), el('div', { class: 'card' }, el('h3', { text: brief.headline || '' }), el('p', { text: brief.market_summary || '' }), brief.themes ? el('p', { class: 'muted', text: brief.themes }) : null));
+    out.push(el('h2', { text: 'What happened in the market' }), el('div', { class: 'card' }, el('h3', { text: brief.headline || '' }),
+      brief.plain_summary ? el('p', { class: 'plain', text: brief.plain_summary }) : null,
+      el('details', { open: !brief.plain_summary }, el('summary', { style: 'cursor:pointer', text: 'More detail' }), el('p', { text: brief.market_summary || '' }), brief.themes ? el('p', { class: 'muted', text: brief.themes }) : null)));
   }
   if (others.length) {
-    out.push(el('h2', { text: 'Also researched today' }), el('p', { class: 'muted', style: 'margin-top:-6px', text: 'The other calls the team made in this edition. Every call is scored, not just the pick.' }),
-      el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Ticker', 'Company', 'Call', 'Confidence', 'Entry', 'Target', 'Why'].map((h, i) => el('th', { class: i >= 4 && i <= 5 ? 'num' : null, text: h })))),
+    out.push(el('h2', { text: 'The other 9 stocks the team looked at' }), el('p', { class: 'muted', style: 'margin-top:-6px', text: 'Only one becomes the pick, but every view below is checked after 5 trading days too. Tap a row for the reasons.' }),
+      el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Stock', 'Company', 'View', 'Confidence', 'Price', 'Hoped-for', 'In short'].map((h, i) => el('th', { class: i >= 4 && i <= 5 ? 'num' : null, text: h })))),
         el('tbody', {}, ...others.map((c) => el('tr', { class: 'clickable', onclick: () => { location.hash = 'call/' + c.id; } },
-          el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker })), el('td', { text: c.company }), el('td', {}, pill(c.call)), el('td', { text: c.confidence }),
-          el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.target) }), el('td', { class: 'call-row-reason', text: (c.thesis || '').split('. ')[0] + '.' })))))));
+          el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker })), el('td', { text: c.company }), el('td', {}, callPill(c.call)), el('td', { text: c.confidence, title: CONF_HELP[c.confidence] || '' }),
+          el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.target) }), el('td', { class: 'call-row-reason', text: c.simple_summary || ((c.thesis || '').split('. ')[0] + '.') })))))));
   }
   return out;
 }
@@ -261,36 +284,36 @@ function viewHistory() {
   const rows = base.filter((c) => state.historyFilter === 'All' || c.sector === state.historyFilter);
   const tbody = el('tbody', {}, ...rows.map((c) => el('tr', { class: 'clickable', onclick: () => { location.hash = 'call/' + c.id; } },
     el('td', { text: fmtDate(c.date) }), el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker }), c.is_pick && state.showAll ? el('span', { class: 'meta', text: ' ★ pick' }) : null),
-    el('td', { text: c.sector || '' }), el('td', {}, pill(c.call)), el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.exit_price) }),
-    el('td', { class: 'num ' + tone(c.return_pct), text: pct(c.return_pct) }), el('td', { class: 'num', text: pct(c.spy_return_pct) }), el('td', {}, c.outcome ? pill(c.outcome) : pill('Open')))));
+    el('td', { text: c.sector || '' }), el('td', {}, callPill(c.call)), el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.exit_price) }),
+    el('td', { class: 'num ' + tone(c.return_pct), text: pct(c.return_pct) }), el('td', { class: 'num', text: pct(c.spy_return_pct) }), el('td', {}, outPill(c.outcome)))));
   return [
-    el('h1', { text: 'Pick history and track record' }),
-    el('p', { class: 'muted', text: 'Every pick is judged 5 trading days after publication against its entry price. Nothing is deleted or edited after the fact.' }),
+    el('h1', { text: 'Track record: every pick and how it did' }),
+    el('p', { class: 'muted', text: 'Each pick is checked one week (5 trading days) later: did the price move the way the team said? Wrong picks stay here with an explanation. Nothing is deleted or changed afterwards.' }),
     el('div', { class: 'grid grid-4', style: 'margin:16px 0' },
-      statCard('Pick hit rate', sp.hit == null ? '—' : sp.hit + '%', `${sp.right} right · ${sp.wrong} wrong · ${sp.flat} flat`),
-      statCard('Avg pick return (5 days)', pct(sp.avgRet), 'S&P 500 same days: ' + pct(sp.avgSpy), tone(sp.avgRet)),
-      statCard('All desk calls hit rate', sa.hit == null ? '—' : sa.hit + '%', `${sa.scored} calls scored`),
-      statCard('Open picks', String(sp.open), 'awaiting their 5-day result')),
-    el('div', { class: 'card' }, el('h3', { text: 'Pick hit rate over time' }), hitChart(pk)),
-    el('h2', { text: state.showAll ? 'All desk calls' : 'All picks' }),
+      statCard('How often the pick was right', sp.hit == null ? 'No results yet' : sp.hit + '%', `${sp.right} right · ${sp.wrong} wrong · ${sp.flat} no clear move`),
+      statCard('Average gain per pick', pct(sp.avgRet), 'Just owning the S&P 500 instead: ' + pct(sp.avgSpy), tone(sp.avgRet)),
+      statCard('All 10 daily views: right', sa.hit == null ? 'No results yet' : sa.hit + '%', `${sa.scored} views checked so far`),
+      statCard('Waiting for a result', String(sp.open), 'checked 5 trading days after the pick')),
+    el('div', { class: 'card' }, el('h3', { text: 'How often the pick was right, over time' }), hitChart(pk)),
+    el('h2', { text: state.showAll ? 'All 10 daily views' : 'All picks' }),
     el('div', { class: 'filters' },
       ...sectors.map((s) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(s === state.historyFilter), onclick: () => { state.historyFilter = s; route(); } }, s)),
-      el('button', { class: 'chip', type: 'button', 'aria-pressed': String(state.showAll), onclick: () => { state.showAll = !state.showAll; route(); } }, state.showAll ? 'Showing all desk calls' : 'Show all desk calls')),
-    el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Date', 'Ticker', 'Sector', 'Call', 'Entry', 'Exit', 'Stock', 'S&P 500', 'Result'].map((h, i) => el('th', { class: i >= 4 && i <= 7 ? 'num' : null, text: h })))), tbody)),
+      el('button', { class: 'chip', type: 'button', 'aria-pressed': String(state.showAll), onclick: () => { state.showAll = !state.showAll; route(); } }, state.showAll ? 'Showing all 10 daily views' : 'Show all 10 daily views')),
+    el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Date', 'Stock', 'Sector', 'View', 'Price when picked', 'Price 5 days later', 'Change', 'S&P 500 change', 'Result'].map((h, i) => el('th', { class: i >= 4 && i <= 7 ? 'num' : null, text: h })))), tbody)),
   ];
 }
 
 function viewCall(id) {
   const c = state.calls.find((x) => x.id === id);
   if (!c) return [el('h1', { text: 'Call not found' }), el('p', {}, el('a', { href: '#history' }, 'Back to history'))];
-  const tt = toTarget(c);
   return [
     el('p', { class: 'muted', style: 'margin:0' }, el('a', { href: c.is_pick ? '#history' : '#today' }, '← Back'), ` · ${fmtDate(c.date)} edition`),
     el('h1', {}, `${c.ticker} — ${c.company}`),
-    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, c.is_pick ? el('span', { class: 'pill', text: '★ Nasdaq Pick of the Day' }) : el('span', { class: 'pill', text: c.kind || 'Desk call' }), pill(c.call), el('span', { class: 'pill', text: c.confidence + ' confidence' }), c.outcome ? pill(c.outcome) : pill('Open')),
+    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, c.is_pick ? el('span', { class: 'pill', text: '★ Nasdaq Pick of the Day' }) : el('span', { class: 'pill', text: c.kind === 'Mover' ? 'Big mover today' : 'Large, well-known company' }), callPill(c.call), confPill(c.confidence), outPill(c.outcome)),
     el('div', { class: 'hero' },
       el('div', { class: 'card' },
-        el('div', { class: 'levels' }, el('div', {}, el('span', { class: 'stat-label', text: 'Entry' }), el('b', { text: usd(c.entry) })), el('div', {}, el('span', { class: 'stat-label', text: 'Target' }), el('b', { text: usd(c.target) }), el('span', { class: 'stat-sub ' + tone(tt), text: pct(tt) })), el('div', {}, el('span', { class: 'stat-label', text: 'Stop' }), el('b', { text: usd(c.stop) }))),
+        el('p', { class: 'plain', text: callSentence(c) }),
+        ...levels(c),
         c.pick_note ? el('p', { class: 'note', text: c.pick_note }) : null,
         callDetails(c), resultBlock(c)),
       tvChart(c)),
@@ -340,15 +363,48 @@ async function viewPost(id) {
 }
 
 function viewMethod() {
-  const li = (t) => el('li', { text: t });
+  const li = (t) => el('li', {}, t);
+  const term = (w, d) => [el('dt', { text: w }), el('dd', { text: d })];
+  const why = (title, text) => el('div', { class: 'card' }, el('h3', { style: 'margin-top:0', text: title }), el('p', { style: 'margin-bottom:0', text: text }));
   return [
-    el('h1', { text: 'How picks are chosen' }),
+    el('h1', { text: 'Start here' }),
+    el('p', { class: 'lede', text: 'Lots of websites tell you which stocks to buy. Very few show you afterwards whether they were right. This one does — every day, in plain words.' }),
+    el('h2', { text: 'Why use this site' }),
+    el('div', { class: 'grid grid-2' },
+      why('Every result is public', 'A week after each pick we check the price and mark it right, wrong or no clear move — and it stays on the Track record page. Nothing is deleted or quietly changed.'),
+      why('Mistakes are explained', 'When a pick goes wrong, we write down what happened and why the reasoning failed. That is often where you learn the most.'),
+      why('Compared with doing nothing', 'Each result is shown next to the S&P 500 index. If the picks can’t beat simply owning the whole market, you will see that clearly.'),
+      why('One stock, plain words', 'No wall of tickers and jargon. One pick a day, with a one-line summary, the reasons, and what could go wrong.'),
+      why('It learns from its misses', 'Before making new picks, the team reviews recent mistakes and adjusts. You can watch whether that actually improves the record.'),
+      why('Free, nothing to sell', 'No courses, no paid tips, no “guaranteed returns”. The goal is to learn how stock research works, together with the community.')),
+    el('h2', { text: 'Stock words in plain English' }),
+    el('div', { class: 'card' }, el('dl', { class: 'kv' },
+      ...term('Stock / share', 'A small piece of ownership in a company. If the company does well, the price usually goes up over time.'),
+      ...term('Ticker', 'The short code for a stock, for example AMZN for Amazon.'),
+      ...term('Nasdaq', 'A US stock exchange where many tech companies are listed, such as Apple, Microsoft, Nvidia and Amazon.'),
+      ...term('Index (S&P 500, Nasdaq Composite, Dow)', 'A basket of many stocks used to measure how the whole market is doing. The S&P 500 holds the 500 biggest US companies.'),
+      ...term('Expect up (Long)', 'The team thinks the price will rise over the next 5 trading days.'),
+      ...term('Expect down (Short)', 'The team thinks the price will fall over the next 5 trading days.'),
+      ...term('Stay away (Avoid)', 'The team sees no good reason to buy this week. It counts as right if the price does not rise more than 1%.'),
+      ...term('Price when picked', 'The closing price on the day of the pick. The result is measured from this price.'),
+      ...term('Hoped-for price / give-up price', 'Where the team thinks the price could get to if the idea works, and where the idea is clearly failing. They are guides only.'),
+      ...term('Confidence', 'High when the price chart, the company’s numbers and the news all agree. Low when they disagree — treat low-confidence picks as weak views.'),
+      ...term('Trading day', 'A day the US stock market is open (Monday to Friday, except holidays). Five trading days is about one calendar week.'),
+      ...term('P/E (price-to-earnings)', 'The share price divided by the profit per share. A high P/E means investors are paying a lot for each dollar of profit, usually because they expect growth.'),
+      ...term('Moving average', 'The average price over the last 20, 50 or 200 days. A price above its averages usually means an upward trend.'),
+      ...term('RSI', 'A 0–100 score of how fast the price has moved recently. Above 70 can mean it rose too fast; below 30 that it fell too fast.'),
+      ...term('Catalyst', 'An upcoming event that could move the price, such as earnings results, a product launch or a court ruling.'))),
+    el('h2', { text: 'How picks are made and checked' }),
     el('div', { class: 'card' },
-      el('p', { text: 'An AI research team runs every US trading day after the close. A market scout reviews index moves, news and the biggest movers. Analysts research 10 stocks each day — 5 large blue chips and 5 of the day’s biggest movers — covering price trend and indicators, valuation and growth, news, catalysts and analyst views. A sceptical reviewer challenges every call. The editor then names one Nasdaq-listed stock as the Pick of the Day: the call with the strongest, best-supported case.' }),
-      el('h3', { text: 'How results are judged' }),
-      el('ul', {}, li('Long: right if the stock is up at least 1% after 5 trading days, wrong if down at least 1%, otherwise flat.'), li('Short: right if down at least 1%, wrong if up at least 1%, otherwise flat.'), li('Avoid: right if the stock gains less than 1%, wrong otherwise.'), li('Entry is the closing price on the publication day; exit is the close on the judging day. Target and stop are guides only.'), li('Every miss gets a written post-mortem with its main cause, and the team reviews recent misses before making new calls.')),
-      el('h3', { text: 'Limits' }),
-      el('p', { text: 'Prices are collected from public sources and can occasionally be wrong. Five-day moves are noisy, so judge the record over months, not days. This is not investment advice.' })),
+      el('p', { text: 'An AI research team works every US trading day after the market closes. It looks at what moved the market, then studies 10 stocks: 5 large, well-known companies and 5 that made big moves that day. For each one it checks the price trend, the company’s numbers, the news, and events coming up. A sceptical reviewer then argues against every idea. Finally, one Nasdaq stock with the strongest case becomes the Pick of the Day.' }),
+      el('ul', {}, li('Expect up: right if the price is at least 1% higher after 5 trading days, wrong if at least 1% lower, otherwise no clear move.'), li('Expect down: the opposite — right if at least 1% lower, wrong if at least 1% higher.'), li('Stay away: right if the price rises less than 1%, wrong otherwise.'))),
+    el('h2', { text: 'If you are just starting' }),
+    el('div', { class: 'card' }, el('ul', {},
+      li('Use this site to learn, not as a buy button. Try following picks on paper first — write them down and see how they would have done.'),
+      li('Look at the Track record over months, not days. One week is short and prices jump around for many reasons.'),
+      li('Never invest money you might need soon, and spread it out instead of betting on one stock.'),
+      li('For long-term saving, many people simply buy a low-cost index fund. It is a fair benchmark — and the one this site compares itself with.'),
+      li('Prices come from public sources and can occasionally be wrong. This is AI research for learning, not investment advice.'))),
   ];
 }
 

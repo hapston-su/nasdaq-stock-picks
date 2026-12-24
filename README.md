@@ -41,13 +41,13 @@ Build command: leave empty. Publish directory: `.`
 6. Recommended before launch: *Authentication → SMTP* — connect your own email sender
    (Resend, Brevo, SendGrid…). Supabase's built-in sender is limited to a few emails per hour.
    Optionally turn on *Attack Protection → CAPTCHA*.
-7. *Project Settings → API*: copy the **Project URL**, the **anon public** key and the **service_role** key.
+7. Copy three values: the **Project URL** (click **Connect** at the top of the project, or *Project Settings → Data API*), the **Publishable key** `sb_publishable_…` and a **Secret key** `sb_secret_…` (both under *Project Settings → API Keys*). Older projects show *anon* and *service_role* under the "Legacy API keys" tab instead — those work too.
 
 ## 4. Fill in the keys
-- In `config.js` (public, safe to commit): `supabaseUrl` and `supabaseAnonKey` (the **anon** key only).
+- In `config.js` (public, safe to commit): `supabaseUrl` and `supabaseAnonKey` (the **publishable** key only).
 - In Netlify → *Site configuration → Environment variables* (secret, never in a file):
   - `SUPABASE_URL` = the Project URL
-  - `SUPABASE_SERVICE_ROLE_KEY` = the service_role key
+  - `SUPABASE_SERVICE_ROLE_KEY` = the secret key (sb_secret_…)
   - `LOG_PASSWORD` = a long password for the visitor log (at least 16 characters)
 
   Then *Deploys → Trigger deploy* so the functions pick them up.

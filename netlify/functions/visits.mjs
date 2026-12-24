@@ -23,7 +23,8 @@ export default async (request) => {
     await new Promise((r) => setTimeout(r, 1200)); // slow down guessing
     return json(401, { error: 'Wrong password' });
   }
-  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  // New-style secret keys (sb_secret_...) go in the apikey header only; legacy service_role JWTs also as Bearer.
+  const headers = { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}) };
   const cutoff = new Date(Date.now() - RETENTION_DAYS * 864e5).toISOString();
   await fetch(`${url}/rest/v1/visits?visited_at=lt.${encodeURIComponent(cutoff)}`, { method: 'DELETE', headers }).catch(() => {});
 

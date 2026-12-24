@@ -23,7 +23,7 @@ export default async (request, context) => {
     };
     const save = fetch(`${url}/rest/v1/visits`, {
       method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify(row),
     }).catch(() => {});
     // Don't make the visitor wait for the log write.

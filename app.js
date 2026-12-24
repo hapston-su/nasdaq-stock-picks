@@ -311,7 +311,7 @@ function viewCall(id) {
   return [
     el('p', { class: 'muted', style: 'margin:0' }, el('a', { href: c.is_pick ? '#history' : '#today' }, '← Back'), ` · ${fmtDate(c.date)} edition`),
     el('h1', {}, `${c.ticker} — ${c.company}`),
-    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, c.is_pick ? el('span', { class: 'pill', text: '★ Nasdaq Pick of the Day' }) : el('span', { class: 'pill', text: c.kind === 'Mover' ? 'Big mover today' : 'Large, well-known company' }), callPill(c.call), confPill(c.confidence), outPill(c.outcome)),
+    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, c.is_pick ? el('span', { class: 'pill', text: '★ Nasdaq Pick of the Day' }) : el('span', { class: 'pill', text: c.kind === 'Mover' ? 'Big mover today' : 'Large, well-known company' }), c.requested ? el('span', { class: 'pill', text: 'Requested by readers' }) : null, callPill(c.call), confPill(c.confidence), outPill(c.outcome)),
     el('div', { class: 'hero' },
       el('div', { class: 'card' },
         el('p', { class: 'plain', text: callSentence(c) }),
@@ -410,19 +410,84 @@ function viewMethod() {
   ];
 }
 
+/* ---------------- wishlist (readers vote for stocks to research) ---------------- */
+const MAX_VOTES = 5;
+const etToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+async function viewWishes() {
+  const head = [
+    el('h1', { text: 'Readers’ wishlist' }),
+    el('p', { class: 'lede', text: 'Which stocks should the team research next? Members vote for up to 5 stocks a day. The 25 most-wished stocks of the last 7 days are shown below, and the team includes the top wishes when it picks the day’s 10 stocks.' }),
+  ];
+  if (!state.sb) return [...head, el('div', { class: 'card' }, el('p', { text: 'Voting switches on once the community database is connected.' }))];
+
+  const { data: rank, error } = await state.sb.from('wish_ranking').select('ticker, votes_7d, votes_today, voters');
+  let mine = [];
+  if (canWrite()) {
+    const r = await state.sb.from('wishes').select('id, ticker').eq('user_id', state.session.user.id).eq('vote_day', etToday()).order('created_at');
+    mine = r.data || [];
+  }
+  const latestCall = (t) => state.calls.filter((c) => c.ticker === t).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+
+  let voteBox;
+  if (canWrite()) {
+    const left = MAX_VOTES - mine.length;
+    const input = el('input', { type: 'text', required: true, maxlength: '8', placeholder: 'Ticker, e.g. AAPL', pattern: '[A-Za-z][A-Za-z.\\-]{0,7}', 'aria-label': 'Stock ticker', style: 'text-transform:uppercase;max-width:200px', disabled: left <= 0 });
+    const msg = el('p', { class: 'form-msg' });
+    const vote = async (ticker) => {
+      const t = String(ticker).trim().toUpperCase();
+      if (!/^[A-Z][A-Z.\-]{0,7}$/.test(t)) { msg.textContent = 'Use the stock’s ticker code, e.g. MSFT for Microsoft.'; msg.classList.add('err'); return; }
+      const { error: e } = await state.sb.from('wishes').insert({ ticker: t });
+      if (e) { msg.textContent = e.code === '23505' ? `You already voted for ${t} today.` : e.message; msg.classList.add('err'); return; }
+      route();
+    };
+    state.voteFor = left > 0 ? vote : null;
+    voteBox = el('div', { class: 'card' },
+      el('h3', { style: 'margin-top:0', text: left > 0 ? `You have ${left} of ${MAX_VOTES} votes left today` : 'You have used all 5 votes for today' }),
+      el('form', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center', onsubmit: (e) => { e.preventDefault(); vote(input.value); } },
+        input, el('button', { class: 'btn', type: 'submit', disabled: left <= 0 }, 'Vote')),
+      el('p', { class: 'meta', text: 'Not sure of the code? Search the company name plus “stock ticker”. US-listed stocks only. Votes reset at midnight US Eastern time (06:00 in Stockholm).' }),
+      mine.length ? el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' }, el('span', { class: 'meta', text: 'Your votes today:' }),
+        ...mine.map((w) => el('span', { class: 'pill' }, w.ticker + ' ', el('button', { class: 'btn btn-ghost btn-small', type: 'button', title: 'Take back this vote', 'aria-label': 'Remove vote for ' + w.ticker, style: 'padding:0 6px', onclick: async () => { await state.sb.from('wishes').delete().eq('id', w.id); route(); } }, '×')))) : null,
+      msg);
+  } else {
+    state.voteFor = null;
+    voteBox = el('p', { class: 'signin-hint' }, 'You are browsing anonymously. ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); openAuth(state.session ? 'name' : 'email'); } }, 'Sign in with your email'), ' to vote — up to 5 stocks a day.');
+  }
+
+  let table;
+  if (error) table = el('p', { class: 'form-msg err', text: 'Could not load the wishlist.' });
+  else if (!rank.length) table = el('p', { class: 'muted', text: 'No votes yet this week. Be the first to wish for a stock.' });
+  else {
+    const votedToday = new Set(mine.map((w) => w.ticker));
+    table = el('div', { class: 'table-wrap' }, el('table', {},
+      el('thead', {}, el('tr', {}, ...['#', 'Stock', 'Votes (7 days)', 'Today', 'Members', 'Team’s latest view', ''].map((h, i) => el('th', { class: i >= 2 && i <= 4 ? 'num' : null, text: h })))),
+      el('tbody', {}, ...rank.map((r, i) => {
+        const c = latestCall(r.ticker);
+        return el('tr', {},
+          el('td', { text: String(i + 1) }), el('td', {}, el('b', { text: r.ticker })),
+          el('td', { class: 'num', text: String(r.votes_7d) }), el('td', { class: 'num', text: String(r.votes_today) }), el('td', { class: 'num', text: String(r.voters) }),
+          el('td', {}, c ? el('a', { href: '#call/' + c.id }, callPill(c.call), ' ', fmtDate(c.date)) : el('span', { class: 'muted', text: 'Not researched yet' })),
+          el('td', {}, state.voteFor && !votedToday.has(r.ticker) ? el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: () => state.voteFor(r.ticker) }, '+1 vote') : null));
+      }))));
+  }
+  return [...head, voteBox, el('h2', { text: 'Top 25 wishes this week' }), table,
+    el('p', { class: 'meta', text: 'A wish is a request for research, not a recommendation. The team may still conclude “Stay away”.' })];
+}
+
 /* ---------------- router ---------------- */
 async function route() {
   const h = (location.hash || '#today').slice(1);
   const [page, arg] = h.split('/');
   document.querySelectorAll('[data-nav]').forEach((a) => a.toggleAttribute('aria-current', false));
   const nav = document.querySelector(`[data-nav="${['call', 'post'].includes(page) ? (page === 'post' ? 'community' : 'history') : page}"]`);
-  if (nav) nav.setAttribute('aria-current', 'page');
+  if (nav) { nav.setAttribute('aria-current', 'page'); nav.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   let nodes;
   try {
     if (page === 'history') nodes = viewHistory();
     else if (page === 'call') nodes = viewCall(decodeURIComponent(arg || ''));
     else if (page === 'community') nodes = await viewCommunity();
     else if (page === 'post') nodes = await viewPost(Number(arg));
+    else if (page === 'wishes') nodes = await viewWishes();
     else if (page === 'method') nodes = viewMethod();
     else nodes = viewToday();
   } catch (e) { console.error(e); nodes = [el('p', { class: 'form-msg err', text: 'Something went wrong loading this page.' })]; }

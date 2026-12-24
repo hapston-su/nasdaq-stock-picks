@@ -52,6 +52,11 @@ Build command: leave empty. Publish directory: `.`
 
   Then *Deploys → Trigger deploy* so the functions pick them up.
 
+## 4b. Readers' wishlist
+In Supabase SQL Editor, also run `supabase/02_wishlist.sql` (once). Members can then vote for up to 5 stocks a day
+on the Wishlist page; the top 25 of the last 7 days are shown, and the daily research task reads them from
+`/.netlify/functions/wishes`. Admins can remove joke tickers in Supabase (*Table editor → wishes*).
+
 ## 5. Make yourself admin (can delete any post or comment)
 Sign in on the site once, choose a display name, then in Supabase SQL Editor:
 ```sql

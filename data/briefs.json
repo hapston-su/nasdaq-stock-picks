@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T23:30:00Z",
+  "updated_at": "2026-12-24T09:12:08Z",
   "briefs": [
     {
       "date": "2026-12-22",
@@ -26,6 +26,37 @@
         }
       ],
       "plain_summary": "US stocks fell, led by chip companies, after Congress passed new limits on selling AI chips abroad. Energy and healthcare stocks rose instead. Investors are also cautious because a key US consumer survey dropped sharply and an interest-rate rise is expected in January."
+    },
+    {
+      "date": "2026-12-23",
+      "headline": "Stocks rose for the fourth time in five days as chip stocks bounced back and the Dow closed above 50,000 for the first time.",
+      "plain_summary": "US stocks went up, led by chip companies recovering from Tuesday's drop. Investors shrugged off news that prices are still rising faster than the Fed wants, and cheered a six-month extension of the US–China trade truce.",
+      "market_summary": "The S&P 500 rose 0.82% to 7,378.44, the Nasdaq Composite gained 1.14% to 25,028.96 and the Dow added 0.65% to 50,106.46, its first close above 50,000. Nvidia (+4.4%), Broadcom (+2.8%) and AMD (+2.5%) led a chip rebound, and all 11 S&P sectors rose, led by industrials and technology. November core PCE inflation rose to 3.4% a year, a three-year high, keeping odds of a January Fed rate rise around 83%. Oil fell about 3.5% as fears of new military action against Iran eased, and the 10-year Treasury yield held near 5.03%.",
+      "themes": "The chip export bill is still waiting for the President, who must sign or veto it by about Jan 1; China has threatened countermeasures, possibly on rare earths. The US–China trade truce was extended to July, easing some pressure. Holiday trading is thin, with a half-day on Dec 24 and markets closed Dec 25, so moves can be exaggerated.",
+      "scoring_summary": "No calls were due today. The first results (the Dec 22 calls) are checked on Dec 30.",
+      "lessons": "No scored results yet, so these are working rules: (1) no High confidence for chip stocks while the export bill decision falls inside the 5-day window; (2) don't chase single-day jumps or record highs with Expect up at more than Low confidence; (3) Anthropic was left out of this edition despite its 10.9% jump, because the AI behind the desk (Claude) is made by Anthropic; (4) every entry price is the official Dec 23 close from StockAnalysis, checked against market recaps where possible.",
+      "snapshot": [
+        {
+          "index": "Nasdaq Composite",
+          "close": 25028.96,
+          "change_pct": 1.14
+        },
+        {
+          "index": "S&P 500",
+          "close": 7378.44,
+          "change_pct": 0.82
+        },
+        {
+          "index": "Dow Jones",
+          "close": 50106.46,
+          "change_pct": 0.65
+        },
+        {
+          "index": "Nasdaq-100",
+          "close": 27865.04,
+          "change_pct": 1.25
+        }
+      ]
     }
   ]
 }

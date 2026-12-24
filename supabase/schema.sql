@@ -116,3 +116,15 @@ create table if not exists public.visits (
 create index if not exists visits_time_idx on public.visits (visited_at desc);
 alter table public.visits enable row level security;
 -- (No policies on purpose: the browser's anon key cannot read or write this table.)
+
+-- ---------- API access (works whether or not "Grant API access to new tables automatically" is ticked) ----------
+-- Row Level Security above still decides which rows each person may read or change.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.profiles, public.posts, public.comments to anon;
+grant select, insert, update, delete on public.profiles, public.posts, public.comments to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+-- Visitor log: only the server (service_role key in Netlify) may touch it.
+revoke all on public.visits from anon, authenticated;
+grant all on public.visits to service_role;
+grant usage, select on all sequences in schema public to service_role;

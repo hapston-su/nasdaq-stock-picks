@@ -102,6 +102,8 @@ function renderAccount() {
   const signedIn = !!state.session;
   inBtn.hidden = signedIn || !state.sb; outBtn.hidden = !signedIn; who.hidden = !signedIn;
   who.textContent = signedIn ? (state.profile ? state.profile.display_name : state.session.user.email) : '';
+  // Only admins see the link; the log itself is still protected by its own password.
+  document.getElementById('admin-log-link').hidden = !(signedIn && state.profile?.is_admin);
   if (signedIn && !state.profile) openAuth('name');
 }
 const canWrite = () => !!(state.session && state.profile);

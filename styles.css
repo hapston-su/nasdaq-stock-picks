@@ -101,3 +101,10 @@ details > summary { color: var(--accent); margin: 6px 0; }
   .mainnav::-webkit-scrollbar { display: none; }
   .mainnav a { white-space: nowrap; flex: none; }
 }
+
+/* Wishlist search suggestions */
+.suggest-wrap input { width: 100%; }
+.suggest { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none;
+  background: var(--panel, #fff); border: 1px solid var(--line, #ddd); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); max-height: 320px; overflow: auto; }
+.suggest li { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; gap: 2px; align-items: baseline; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.suggest li.on, .suggest li:hover { background: var(--accent-soft, rgba(80,140,255,.15)); }

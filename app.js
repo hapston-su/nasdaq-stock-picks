@@ -413,6 +413,26 @@ function viewMethod() {
 /* ---------------- wishlist (readers vote for stocks to research) ---------------- */
 const MAX_VOTES = 5;
 const etToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+let tickerCache = null;
+async function loadTickers() {
+  if (tickerCache) return tickerCache;
+  try { const rows = await fetch('data/tickers.json').then((r) => r.json()); tickerCache = new Map(rows.map((r) => [r[0], r])); }
+  catch { tickerCache = new Map(); }
+  return tickerCache;
+}
+function searchTickers(map, q) {
+  q = String(q || '').trim().toLowerCase();
+  if (!q) return [];
+  const exact = [], tick = [], word = [], any = [];
+  for (const r of map.values()) {
+    const t = r[0].toLowerCase(), n = r[1].toLowerCase();
+    if (t === q) exact.push(r);
+    else if (t.startsWith(q)) tick.push(r);
+    else if (n.startsWith(q) || n.includes(' ' + q)) word.push(r);
+    else if (q.length >= 3 && n.includes(q)) any.push(r);
+  }
+  return [...exact, ...word, ...tick, ...any].slice(0, 8); // list is sorted biggest company first
+}
 async function viewWishes() {
   const head = [
     el('h1', { text: 'Readers’ wishlist' }),
@@ -429,25 +449,50 @@ async function viewWishes() {
   const latestCall = (t) => state.calls.filter((c) => c.ticker === t).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
 
   let voteBox;
+  const tickers = await loadTickers();
   if (canWrite()) {
     const left = MAX_VOTES - mine.length;
-    const input = el('input', { type: 'text', required: true, maxlength: '8', placeholder: 'Ticker, e.g. AAPL', pattern: '[A-Za-z][A-Za-z.\\-]{0,7}', 'aria-label': 'Stock ticker', style: 'text-transform:uppercase;max-width:200px', disabled: left <= 0 });
-    const msg = el('p', { class: 'form-msg' });
+    const msg = el('p', { class: 'form-msg', role: 'status' });
     const vote = async (ticker) => {
       const t = String(ticker).trim().toUpperCase();
-      if (!/^[A-Z][A-Z.\-]{0,7}$/.test(t)) { msg.textContent = 'Use the stock’s ticker code, e.g. MSFT for Microsoft.'; msg.classList.add('err'); return; }
+      if (tickers.size && !tickers.has(t)) { msg.textContent = `“${ticker}” is not in our list of US stocks. Type a company name and pick it from the suggestions.`; msg.classList.add('err'); return; }
       const { error: e } = await state.sb.from('wishes').insert({ ticker: t });
       if (e) { msg.textContent = e.code === '23505' ? `You already voted for ${t} today.` : e.message; msg.classList.add('err'); return; }
       route();
     };
     state.voteFor = left > 0 ? vote : null;
+    const input = el('input', { type: 'search', maxlength: '60', autocomplete: 'off', placeholder: 'Company name or ticker, e.g. Netflix', 'aria-label': 'Search for a stock', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'wish-suggest', 'aria-autocomplete': 'list', style: 'flex:1 1 260px;max-width:420px', disabled: left <= 0 });
+    const list = el('ul', { id: 'wish-suggest', class: 'suggest', role: 'listbox', hidden: true });
+    let matches = [], active = -1;
+    const paint = () => {
+      list.replaceChildren(...matches.map(([t, name, ex], i) => el('li', { role: 'option', id: 'sug-' + i, 'aria-selected': String(i === active), class: i === active ? 'on' : '', onmousedown: (e) => { e.preventDefault(); vote(t); } },
+        el('b', { text: t }), el('span', { text: ' ' + name }), el('span', { class: 'meta', text: ' · ' + ex }))));
+      list.hidden = !matches.length; input.setAttribute('aria-expanded', String(!!matches.length));
+      if (active >= 0) input.setAttribute('aria-activedescendant', 'sug-' + active); else input.removeAttribute('aria-activedescendant');
+    };
+    input.addEventListener('input', () => { matches = searchTickers(tickers, input.value); active = matches.length ? 0 : -1; msg.textContent = ''; paint(); });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && matches.length) { e.preventDefault(); active = (active + 1) % matches.length; paint(); }
+      else if (e.key === 'ArrowUp' && matches.length) { e.preventDefault(); active = (active - 1 + matches.length) % matches.length; paint(); }
+      else if (e.key === 'Escape') { matches = []; active = -1; paint(); }
+    });
+    input.addEventListener('blur', () => setTimeout(() => { matches = []; paint(); }, 150));
+    const submit = (e) => {
+      e.preventDefault();
+      if (active >= 0 && matches[active]) return vote(matches[active][0]);
+      const q = input.value.trim();
+      if (!q) return;
+      if (tickers.has(q.toUpperCase())) return vote(q);
+      msg.textContent = 'Pick a stock from the suggestions below the box.'; msg.classList.add('err');
+    };
     voteBox = el('div', { class: 'card' },
       el('h3', { style: 'margin-top:0', text: left > 0 ? `You have ${left} of ${MAX_VOTES} votes left today` : 'You have used all 5 votes for today' }),
-      el('form', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center', onsubmit: (e) => { e.preventDefault(); vote(input.value); } },
-        input, el('button', { class: 'btn', type: 'submit', disabled: left <= 0 }, 'Vote')),
-      el('p', { class: 'meta', text: 'Not sure of the code? Search the company name plus “stock ticker”. US-listed stocks only. Votes reset at midnight US Eastern time (06:00 in Stockholm).' }),
+      el('form', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start', onsubmit: submit },
+        el('div', { class: 'suggest-wrap', style: 'flex:1 1 260px;max-width:420px;position:relative' }, input, list),
+        el('button', { class: 'btn', type: 'submit', disabled: left <= 0 }, 'Vote')),
+      el('p', { class: 'meta', text: 'Type part of a company name or its ticker, then click it in the list (or use the arrow keys and Enter). US-listed stocks worth over $1 billion. Votes reset at midnight US Eastern time (06:00 in Stockholm).' }),
       mine.length ? el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' }, el('span', { class: 'meta', text: 'Your votes today:' }),
-        ...mine.map((w) => el('span', { class: 'pill' }, w.ticker + ' ', el('button', { class: 'btn btn-ghost btn-small', type: 'button', title: 'Take back this vote', 'aria-label': 'Remove vote for ' + w.ticker, style: 'padding:0 6px', onclick: async () => { await state.sb.from('wishes').delete().eq('id', w.id); route(); } }, '×')))) : null,
+        ...mine.map((w) => el('span', { class: 'pill', title: tickers.get(w.ticker)?.[1] || '' }, w.ticker + ' ', el('button', { class: 'btn btn-ghost btn-small', type: 'button', title: 'Take back this vote', 'aria-label': 'Remove vote for ' + w.ticker, style: 'padding:0 6px', onclick: async () => { await state.sb.from('wishes').delete().eq('id', w.id); route(); } }, '×')))) : null,
       msg);
   } else {
     state.voteFor = null;
@@ -464,7 +509,7 @@ async function viewWishes() {
       el('tbody', {}, ...rank.map((r, i) => {
         const c = latestCall(r.ticker);
         return el('tr', {},
-          el('td', { text: String(i + 1) }), el('td', {}, el('b', { text: r.ticker })),
+          el('td', { text: String(i + 1) }), el('td', {}, el('b', { text: r.ticker }), tickers.get(r.ticker) ? el('span', { class: 'meta', text: ' ' + tickers.get(r.ticker)[1] }) : null),
           el('td', { class: 'num', text: String(r.votes_7d) }), el('td', { class: 'num', text: String(r.votes_today) }), el('td', { class: 'num', text: String(r.voters) }),
           el('td', {}, c ? el('a', { href: '#call/' + c.id }, callPill(c.call), ' ', fmtDate(c.date)) : el('span', { class: 'muted', text: 'Not researched yet' })),
           el('td', {}, state.voteFor && !votedToday.has(r.ticker) ? el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: () => state.voteFor(r.ticker) }, '+1 vote') : null));

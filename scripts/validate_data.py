@@ -25,6 +25,17 @@ for d, cs in by_date.items():
         if c.get("is_pick") and c.get("exchange") != "NASDAQ": errs.append(f"{c['id']}: pick must be NASDAQ-listed")
 for b in briefs:
     if not b.get("date"): errs.append("brief without date")
+import datetime as _dt
+by_ticker = {}
+for c in sorted(calls, key=lambda x: x["date"]):
+    prev = by_ticker.get(c["ticker"])
+    if prev and prev["call"] != c["call"] and (_dt.date.fromisoformat(c["date"]) - _dt.date.fromisoformat(prev["date"])).days <= 7:
+        v = c.get("changed_view")
+        if not v: errs.append(f"{c['id']}: call changed from {prev['call']} ({prev['date']}) - add changed_view")
+        else:
+            for k in ("previous_id", "previous_date", "previous_call", "previous_entry", "reason"):
+                if v.get(k) in (None, ""): errs.append(f"{c['id']}: changed_view.{k} missing")
+    by_ticker[c["ticker"]] = c
 rp = root / "data/desk_replies.json"
 if rp.exists():
     seen = set()

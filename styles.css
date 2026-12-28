@@ -109,3 +109,6 @@ details > summary { color: var(--accent); margin: 6px 0; }
 .suggest li { padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; gap: 2px; align-items: baseline; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .suggest li.on, .suggest li:hover { background: var(--accent-soft, rgba(80,140,255,.15)); }
 .comment-desk { border-left: 3px solid var(--accent); padding-left: 12px; background: var(--accent-soft, rgba(80,140,255,.06)); border-radius: 6px; }
+
+.pill-changed { border-color: #b38600; color: #b38600; }
+.changed-box { border-left: 3px solid #b38600; padding: 8px 12px; margin: 12px 0; border-radius: 6px; }

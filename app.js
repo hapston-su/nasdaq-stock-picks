@@ -39,6 +39,16 @@ function callSentence(c) {
   if (c.call === 'Short') return `In short: the team expects ${n} shares to go down over the next week (5 trading days).`;
   return `In short: the team sees no good reason to buy ${n} this week. “Stay away” counts as right if the price does not rise more than 1%.`;
 }
+const changedPill = (c) => (c.changed_view ? el('span', { class: 'pill pill-changed', title: `Changed view: was “${CALL_LABEL[c.changed_view.previous_call] || c.changed_view.previous_call}” on ${fmtDate(c.changed_view.previous_date)}`, text: 'Changed view' }) : null);
+function changedBox(c) {
+  const v = c.changed_view;
+  if (!v) return null;
+  return el('div', { class: 'note changed-box' },
+    el('b', { text: `Changed view: ` }), `on ${fmtDate(v.previous_date)} the team said “${CALL_LABEL[v.previous_call] || v.previous_call}” at ${usd(v.previous_entry)}. Now it says “${CALL_LABEL[c.call] || c.call}” at ${usd(c.entry)}. `,
+    el('span', { text: v.reason || '' }), ' ',
+    v.previous_id ? el('a', { href: '#call/' + v.previous_id }, 'See the earlier call') : null,
+    el('div', { class: 'meta', style: 'margin-top:4px', text: 'Both calls are judged separately, each from its own starting price.' }));
+}
 const plainOf = (c) => c.simple_summary || c.thesis || '';
 function levels(c) {
   const tt = toTarget(c), box = (label, v, extra) => el('div', {}, el('span', { class: 'stat-label', text: label }), el('b', { text: usd(v) }), extra || null);
@@ -243,6 +253,7 @@ function viewToday() {
         el('div', { style: 'display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0' }, el('span', { class: 'ticker-big', text: pick.ticker }), el('span', { style: 'font-size:18px', text: pick.company })),
         el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, callPill(pick.call), confPill(pick.confidence), outPill(pick.outcome)),
         el('p', { class: 'plain', text: callSentence(pick) }),
+        changedBox(pick),
         ...levels(pick),
         el('p', { text: plainOf(pick) }),
         pick.pick_note ? el('p', { class: 'note', text: pick.pick_note }) : null,
@@ -259,7 +270,7 @@ function viewToday() {
     out.push(el('h2', { text: 'The other 9 stocks the team looked at' }), el('p', { class: 'muted', style: 'margin-top:-6px', text: 'Only one becomes the pick, but every view below is checked after 5 trading days too. Tap a row for the reasons.' }),
       el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Stock', 'Company', 'View', 'Confidence', 'Price', 'Hoped-for', 'In short'].map((h, i) => el('th', { class: i >= 4 && i <= 5 ? 'num' : null, text: h })))),
         el('tbody', {}, ...others.map((c) => el('tr', { class: 'clickable', onclick: () => { location.hash = 'call/' + c.id; } },
-          el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker })), el('td', { text: c.company }), el('td', {}, callPill(c.call)), el('td', { text: c.confidence, title: CONF_HELP[c.confidence] || '' }),
+          el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker })), el('td', { text: c.company }), el('td', {}, callPill(c.call), c.changed_view ? ' ' : null, changedPill(c)), el('td', { text: c.confidence, title: CONF_HELP[c.confidence] || '' }),
           el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.target) }), el('td', { class: 'call-row-reason', text: c.simple_summary || ((c.thesis || '').split('. ')[0] + '.') })))))));
   }
   return out;
@@ -291,7 +302,7 @@ function viewHistory() {
   const rows = base.filter((c) => state.historyFilter === 'All' || c.sector === state.historyFilter);
   const tbody = el('tbody', {}, ...rows.map((c) => el('tr', { class: 'clickable', onclick: () => { location.hash = 'call/' + c.id; } },
     el('td', { text: fmtDate(c.date) }), el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker }), c.is_pick && state.showAll ? el('span', { class: 'meta', text: ' ★ pick' }) : null),
-    el('td', { text: c.sector || '' }), el('td', {}, callPill(c.call)), el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.exit_price) }),
+    el('td', { text: c.sector || '' }), el('td', {}, callPill(c.call), c.changed_view ? ' ' : null, changedPill(c)), el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.exit_price) }),
     el('td', { class: 'num ' + tone(c.return_pct), text: pct(c.return_pct) }), el('td', { class: 'num', text: pct(c.spy_return_pct) }), el('td', {}, outPill(c.outcome)))));
   return [
     el('h1', { text: 'Track record: every pick and how it did' }),
@@ -316,7 +327,8 @@ function viewCall(id) {
   return [
     el('p', { class: 'muted', style: 'margin:0' }, el('a', { href: c.is_pick ? '#history' : '#today' }, '← Back'), ` · ${fmtDate(c.date)} edition`),
     el('h1', {}, `${c.ticker} — ${c.company}`),
-    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, c.is_pick ? el('span', { class: 'pill', text: '★ Nasdaq Pick of the Day' }) : el('span', { class: 'pill', text: c.kind === 'Mover' ? 'Big mover today' : 'Large, well-known company' }), c.requested ? el('span', { class: 'pill', text: 'Requested by readers' }) : null, callPill(c.call), confPill(c.confidence), outPill(c.outcome)),
+    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, c.is_pick ? el('span', { class: 'pill', text: '★ Nasdaq Pick of the Day' }) : el('span', { class: 'pill', text: c.kind === 'Mover' ? 'Big mover today' : 'Large, well-known company' }), c.requested ? el('span', { class: 'pill', text: 'Requested by readers' }) : null, changedPill(c), callPill(c.call), confPill(c.confidence), outPill(c.outcome)),
+    changedBox(c),
     el('div', { class: 'hero' },
       el('div', { class: 'card' },
         el('p', { class: 'plain', text: callSentence(c) }),

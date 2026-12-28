@@ -25,5 +25,16 @@ for d, cs in by_date.items():
         if c.get("is_pick") and c.get("exchange") != "NASDAQ": errs.append(f"{c['id']}: pick must be NASDAQ-listed")
 for b in briefs:
     if not b.get("date"): errs.append("brief without date")
+rp = root / "data/desk_replies.json"
+if rp.exists():
+    seen = set()
+    for r in json.loads(rp.read_text()).get("replies", []):
+        k = r.get("key", "")
+        if not re.fullmatch(r"(post|c)-\d+", k): errs.append(f"reply: bad key {k!r}")
+        if k in seen: errs.append(f"reply: duplicate key {k}")
+        seen.add(k)
+        if (r.get("post_id") is None) == (r.get("pick_id") is None): errs.append(f"reply {k}: needs exactly one of post_id / pick_id")
+        if not (1 <= len(r.get("body", "")) <= 4000): errs.append(f"reply {k}: body must be 1-4000 characters")
+        if not r.get("created_at"): errs.append(f"reply {k}: missing created_at")
 print("\n".join(errs) if errs else f"OK: {len(calls)} calls, {len(by_date)} editions, {len(briefs)} briefs")
 sys.exit(1 if errs else 0)

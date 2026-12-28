@@ -158,14 +158,17 @@ function commentsSection({ postId = null, pickId = null }) {
   box.append(list);
   if (!state.sb) { list.replaceChildren(el('p', { class: 'muted', text: 'Comments switch on once the community database is connected.' })); return box; }
   const load = async () => {
-    let q = state.sb.from('comments').select('id, body, created_at, author_id, profiles(display_name)').order('created_at', { ascending: true });
-    q = postId ? q.eq('post_id', postId) : q.eq('pick_id', pickId);
-    const { data, error } = await q;
+    const run = (cols) => { let q = state.sb.from('comments').select(cols).order('created_at', { ascending: true }); return postId ? q.eq('post_id', postId) : q.eq('pick_id', pickId); };
+    let { data, error } = await run('id, body, created_at, author_id, is_desk, reply_to, profiles(display_name)');
+    if (error) ({ data, error } = await run('id, body, created_at, author_id, profiles(display_name)')); // before 03_desk_replies.sql is run
     if (error) { list.replaceChildren(el('p', { class: 'form-msg err', text: 'Could not load comments.' })); return; }
-    list.replaceChildren(...(data.length ? data.map((c) => el('div', { class: 'comment' },
-      el('div', { class: 'meta' }, (c.profiles?.display_name || 'member') + ' · ' + fmtTime(c.created_at)),
+    const byId = new Map(data.map((c) => [c.id, c]));
+    const who = (c) => (c.is_desk ? 'Research team (AI)' : c.profiles?.display_name || 'member');
+    list.replaceChildren(...(data.length ? data.map((c) => el('div', { class: 'comment' + (c.is_desk ? ' comment-desk' : '') },
+      el('div', { class: 'meta' }, c.is_desk ? el('span', { class: 'pill', style: 'margin-right:6px', title: 'Written by the site’s AI research team', text: 'AI' }) : null,
+        who(c) + ' · ' + fmtTime(c.created_at), c.reply_to && byId.get(c.reply_to) ? ' · replying to ' + who(byId.get(c.reply_to)) : ''),
       el('div', { class: 'body-text', text: c.body }),
-      (state.session && (c.author_id === state.session.user.id || state.profile?.is_admin))
+      (state.session && ((c.author_id && c.author_id === state.session.user.id) || state.profile?.is_admin))
         ? el('button', { class: 'btn btn-danger btn-small', style: 'margin-top:6px', type: 'button', onclick: async () => {
           if (!window.confirm('Delete this comment?')) return;
           await state.sb.from('comments').delete().eq('id', c.id); load();
@@ -324,7 +327,7 @@ function viewCall(id) {
 }
 
 async function viewCommunity() {
-  const head = [el('h1', { text: 'Community' }), el('p', { class: 'muted', text: 'Discuss the picks, share your research and challenge the team. Be respectful; no promotions or “guaranteed returns”.' })];
+  const head = [el('h1', { text: 'Community' }), el('p', { class: 'muted', text: 'Discuss the picks, share your research and challenge the team. Be respectful; no promotions or “guaranteed returns”. Once a day the AI research team reads new posts and comments from members and replies — its replies are marked AI.' })];
   if (!state.sb) return [...head, el('div', { class: 'card' }, el('p', { text: 'The forum switches on once the community database is connected (see README).' }))];
   const form = canWrite() ? (() => {
     const title = el('input', { type: 'text', required: true, minlength: '5', maxlength: '140', placeholder: 'Title' });

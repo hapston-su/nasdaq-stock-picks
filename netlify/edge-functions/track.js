@@ -6,8 +6,8 @@
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|monitor|curl|wget|python-requests|headless/i;
 
 export default async (request, context) => {
-  const url = Netlify.env.get('SUPABASE_URL');
-  const key = Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const url = (Netlify.env.get('SUPABASE_URL') || '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+  const key = (Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY') || '').trim();
   if (url && key && request.method === 'GET') {
     const ua = request.headers.get('user-agent') || '';
     const geo = context.geo || {};

@@ -2,7 +2,7 @@
 // Used by the daily research task: GET /.netlify/functions/wishes
 // Needs Netlify environment variables SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
 export default async () => {
-  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, ''), key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   const out = (status, body) => new Response(JSON.stringify(body), {
     status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
   });

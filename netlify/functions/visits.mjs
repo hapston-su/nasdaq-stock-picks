@@ -15,7 +15,7 @@ const same = (a, b) => {
 
 export default async (request) => {
   if (request.method !== 'POST') return json(405, { error: 'Use POST' });
-  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY, pw = process.env.LOG_PASSWORD;
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, ''), key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(), pw = process.env.LOG_PASSWORD;
   if (!url || !key || !pw) return json(500, { error: 'The log is not configured yet (missing environment variables).' });
   let body = {};
   try { body = await request.json(); } catch { /* empty */ }
@@ -33,6 +33,13 @@ export default async (request) => {
   let q = `${url}/rest/v1/visits?select=visited_at,ip,country,region,city,path,referrer,user_agent,is_bot&visited_at=gte.${encodeURIComponent(since)}&order=visited_at.desc&limit=2000`;
   if (!body.includeBots) q += '&is_bot=eq.false';
   const r = await fetch(q, { headers });
-  if (!r.ok) return json(502, { error: 'Could not read the log from the database.' });
+  if (!r.ok) {
+    // Only shown after the correct password, so it is safe to explain what went wrong.
+    const detail = (await r.text().catch(() => '')).slice(0, 300);
+    let hint = '';
+    if (r.status === 401 || r.status === 403) hint = 'Supabase rejected the key: check SUPABASE_SERVICE_ROLE_KEY in Netlify is the current secret key (sb_secret_...).';
+    else if (r.status === 404 || /visits/.test(detail)) hint = 'The visits table was not found: run supabase/schema.sql in the Supabase SQL Editor.';
+    return json(502, { error: `Could not read the log from the database (Supabase said ${r.status}). ${hint}`.trim(), detail });
+  }
   return json(200, { days, retentionDays: RETENTION_DAYS, rows: await r.json() });
 };

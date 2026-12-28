@@ -1,5 +1,5 @@
 (() => {
-  const S = { pw: sessionStorage.getItem('logpw') || '', days: 7, bots: false, rows: [] };
+  const S = { pw: sessionStorage.getItem('logpw') || '', days: 7, bots: false, hideOwn: true, rows: [] };
   const $ = (id) => document.getElementById(id);
   const td = (text) => { const c = document.createElement('td'); c.textContent = text == null ? '' : text; return c; };
 
@@ -13,7 +13,7 @@
 
   async function load() {
     $('pw-msg').textContent = 'Checking…';
-    const res = await fetch('/.netlify/functions/visits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: S.pw, days: S.days, includeBots: S.bots }) });
+    const res = await fetch('/.netlify/functions/visits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: S.pw, days: S.days, includeBots: S.bots, hideOwner: S.hideOwn }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       sessionStorage.removeItem('logpw');
@@ -22,6 +22,8 @@
       return;
     }
     sessionStorage.setItem('logpw', S.pw);
+    // Whoever can open the log is the owner: mark this browser so its visits can be hidden.
+    document.cookie = 'nsp_owner=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure';
     $('pw-msg').textContent = '';
     $('gate').hidden = true; $('log').hidden = false;
     S.rows = data.rows || [];
@@ -47,18 +49,21 @@
       stat('Unique IP addresses', ips.size.toLocaleString()),
       stat('Today', rows.filter((r) => new Date(r.visited_at).toDateString() === today).length.toLocaleString()),
       stat('Top country', top ? `${top[0]} (${top[1]})` : '—'));
-    $('log-sub').textContent = `Last ${data.days} day${data.days === 1 ? '' : 's'}${S.bots ? ', including bots' : ', bots hidden'}. Times are shown in your time zone. Entries older than ${data.retentionDays} days are deleted automatically.`;
+    const h = data.hidden || { own: 0, bots: 0 };
+    const parts = [S.hideOwn ? `${h.own} of your own visits hidden` : 'your own visits shown', S.bots ? 'likely bots shown' : `${h.bots} likely bots hidden`];
+    $('log-sub').textContent = `Last ${data.days} day${data.days === 1 ? '' : 's'}: ${parts.join(', ')}. Times are shown in your time zone. Entries older than ${data.retentionDays} days are deleted automatically.` +
+      (data.flagsReady === false ? ' (To hide your own visits and spot bots, run supabase/04_visit_flags.sql in Supabase.)' : '');
     $('log-rows').replaceChildren(...(rows.length ? rows.map((r) => {
       const tr = document.createElement('tr');
-      tr.append(td(new Date(r.visited_at).toLocaleString()), td(r.ip), td(place(r)), td(r.path), td(device(r.user_agent) + (r.is_bot ? ' · bot' : '')), td(r.referrer));
+      tr.append(td(new Date(r.visited_at).toLocaleString()), td(r.ip), td(place(r)), td(r.path), td(device(r.user_agent) + (r.likely_bot ? ' · likely bot' : '') + (r.is_owner ? ' · you' : '')), td(r.referrer));
       return tr;
     }) : [(() => { const tr = document.createElement('tr'); const c = td('No visits in this period.'); c.colSpan = 6; tr.append(c); return tr; })()]));
   }
 
   function csv() {
     const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-    const lines = [['visited_at', 'ip', 'city', 'region', 'country', 'path', 'referrer', 'user_agent', 'is_bot'].join(',')]
-      .concat(S.rows.map((r) => [r.visited_at, r.ip, r.city, r.region, r.country, r.path, r.referrer, r.user_agent, r.is_bot].map(esc).join(',')));
+    const lines = [['visited_at', 'ip', 'city', 'region', 'country', 'path', 'referrer', 'user_agent', 'likely_bot', 'is_owner'].join(',')]
+      .concat(S.rows.map((r) => [r.visited_at, r.ip, r.city, r.region, r.country, r.path, r.referrer, r.user_agent, r.likely_bot, !!r.is_owner].map(esc).join(',')));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     a.download = `visitor-log-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -71,6 +76,7 @@
     document.querySelectorAll('[data-days]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     load();
   }));
+  $('own-btn').addEventListener('click', () => { S.hideOwn = !S.hideOwn; $('own-btn').setAttribute('aria-pressed', String(S.hideOwn)); load(); });
   $('bots-btn').addEventListener('click', () => { S.bots = !S.bots; $('bots-btn').setAttribute('aria-pressed', String(S.bots)); load(); });
   $('csv-btn').addEventListener('click', csv);
   $('lock-btn').addEventListener('click', () => { sessionStorage.removeItem('logpw'); S.pw = ''; $('pw').value = ''; $('log').hidden = true; $('gate').hidden = false; });

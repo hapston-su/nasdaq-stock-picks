@@ -57,6 +57,10 @@ In Supabase SQL Editor, also run `supabase/02_wishlist.sql` (once). Members can 
 on the Wishlist page; the top 25 of the last 7 days are shown, and the daily research task reads them from
 `/.netlify/functions/wishes`. Admins can remove joke tickers in Supabase (*Table editor → wishes*).
 
+## 4c. More database extras (run once each, in Supabase SQL Editor)
+- `supabase/03_desk_replies.sql` — lets the AI research team reply to members (replies marked "AI").
+- `supabase/04_visit_flags.sql` — lets the visitor log hide your own visits and flag likely bots.
+
 ## 5. Make yourself admin (can delete any post or comment)
 Sign in on the site once, choose a display name, then in Supabase SQL Editor:
 ```sql

@@ -104,6 +104,8 @@ function renderAccount() {
   who.textContent = signedIn ? (state.profile ? state.profile.display_name : state.session.user.email) : '';
   // Only admins see the link; the log itself is still protected by its own password.
   document.getElementById('admin-log-link').hidden = !(signedIn && state.profile?.is_admin);
+  // Mark this browser as the owner's, so the visitor log can hide your own visits (kept after sign-out).
+  if (signedIn && state.profile?.is_admin) document.cookie = 'nsp_owner=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure';
   if (signedIn && !state.profile) openAuth('name');
 }
 const canWrite = () => !!(state.session && state.profile);
@@ -544,6 +546,13 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 
+// Tell the visitor log that a real browser ran this page (bots and link scanners usually don't).
+(() => {
+  const m = document.cookie.match(/(?:^|;\s*)nsp_v=([0-9a-f-]{36})/i);
+  if (!m) return;
+  document.cookie = 'nsp_v=; Max-Age=0; Path=/; SameSite=Lax; Secure';
+  try { fetch('/.netlify/functions/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: m[1] }), keepalive: true }); } catch { /* ignore */ }
+})();
 (async () => {
   try { await loadData(); } catch (e) { view.replaceChildren(el('p', { class: 'form-msg err', text: 'Could not load the picks data.' })); return; }
   await initSupabase();

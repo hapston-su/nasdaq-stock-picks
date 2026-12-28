@@ -47,5 +47,20 @@ if rp.exists():
         if (r.get("post_id") is None) == (r.get("pick_id") is None): errs.append(f"reply {k}: needs exactly one of post_id / pick_id")
         if not (1 <= len(r.get("body", "")) <= 4000): errs.append(f"reply {k}: body must be 1-4000 characters")
         if not r.get("created_at"): errs.append(f"reply {k}: missing created_at")
+pp = root / "data/proposals.json"
+if pp.exists():
+    pj = json.loads(pp.read_text()); seen = set()
+    for x in pj.get("proposals", []):
+        k = x.get("key", "")
+        if not re.fullmatch(r"[a-z0-9-]{3,60}", k): errs.append(f"proposal: bad key {k!r}")
+        if k in seen: errs.append(f"proposal: duplicate key {k}")
+        seen.add(k)
+        for f in ("title", "suggestion"):
+            if not x.get(f): errs.append(f"proposal {k}: missing {f}")
+        if x.get("work_status", "not_started") not in ("not_started", "pr_open", "merged", "closed"): errs.append(f"proposal {k}: bad work_status")
+        if "decision" in x: errs.append(f"proposal {k}: the team must never set 'decision' (only the admin decides on the site)")
+        if not all(isinstance(i, int) for i in x.get("feedback_ids", [])): errs.append(f"proposal {k}: feedback_ids must be numbers")
+    for r in pj.get("reviewed_only", []):
+        if not isinstance(r.get("feedback_id"), int): errs.append("reviewed_only: feedback_id must be a number")
 print("\n".join(errs) if errs else f"OK: {len(calls)} calls, {len(by_date)} editions, {len(briefs)} briefs")
 sys.exit(1 if errs else 0)

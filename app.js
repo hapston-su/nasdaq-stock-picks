@@ -114,6 +114,7 @@ function renderAccount() {
   who.textContent = signedIn ? (state.profile ? state.profile.display_name : state.session.user.email) : '';
   // Only admins see the link; the log itself is still protected by its own password.
   document.getElementById('admin-log-link').hidden = !(signedIn && state.profile?.is_admin);
+  document.getElementById('admin-link').hidden = !(signedIn && state.profile?.is_admin);
   // Mark this browser as the owner's, so the visitor log can hide your own visits (kept after sign-out).
   if (signedIn && state.profile?.is_admin) document.cookie = 'nsp_owner=1; Max-Age=31536000; Path=/; SameSite=Lax; Secure';
   if (signedIn && !state.profile) openAuth('name');
@@ -536,6 +537,82 @@ async function viewWishes() {
     el('p', { class: 'meta', text: 'A wish is a request for research, not a recommendation. The team may still conclude “Stay away”.' })];
 }
 
+/* ---------------- feedback (members) and admin approvals ---------------- */
+const FB_STATUS = { new: 'Received', reviewed: 'Read by the team', planned: 'Approved — being worked on', done: 'Done', declined: 'Not planned' };
+async function viewFeedback() {
+  const head = [el('h1', { text: 'Feedback' }),
+    el('p', { class: 'lede', text: 'Tell us what would make this site better: ideas, things that don’t work, or research you’d like to see. The AI research team reads all feedback twice a week and turns it into suggestions. The site owner decides which ones go ahead.' })];
+  if (!state.sb) return [...head, el('div', { class: 'card' }, el('p', { text: 'Feedback switches on once the community database is connected.' }))];
+  if (!canWrite()) return [...head, el('p', { class: 'signin-hint' }, 'Please ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); openAuth(state.session ? 'name' : 'email'); } }, 'sign in with your email'), ' to send feedback, so we can tell you what happened to it.')];
+  const cat = el('select', { 'aria-label': 'Type of feedback' }, ...['Idea', 'Problem', 'Content', 'Other'].map((c) => el('option', { value: c, text: { Idea: 'Idea for the site', Problem: 'Something doesn’t work', Content: 'About the research or picks', Other: 'Other' }[c] })));
+  const page = el('input', { type: 'text', maxlength: '200', placeholder: 'Which page? (optional)' });
+  const body = el('textarea', { required: true, minlength: '5', maxlength: '3000', placeholder: 'What would you like to tell us?' });
+  const msg = el('p', { class: 'form-msg', role: 'status' });
+  const form = el('form', { class: 'card stack', onsubmit: async (e) => {
+    e.preventDefault(); e.submitter.disabled = true;
+    const { error } = await state.sb.from('feedback').insert({ category: cat.value, body: body.value.trim(), page: page.value.trim() || null });
+    e.submitter.disabled = false;
+    if (error) { msg.textContent = error.message; msg.classList.add('err'); return; }
+    route();
+  } }, el('label', {}, 'Type', cat), el('label', {}, 'Page', page), el('label', {}, 'Your feedback', body), el('div', {}, el('button', { class: 'btn', type: 'submit' }, 'Send feedback')), msg);
+  const { data: mine } = await state.sb.from('feedback').select('id, category, body, created_at, status').eq('author_id', state.session.user.id).order('created_at', { ascending: false }).limit(50);
+  const list = (mine || []).length ? el('div', { class: 'post-list' }, ...mine.map((f) => el('div', { class: 'card' },
+    el('div', { class: 'meta' }, `${f.category} · ${fmtTime(f.created_at)} · `, el('b', { text: FB_STATUS[f.status] || f.status })),
+    el('div', { class: 'body-text', text: f.body }))))
+    : el('p', { class: 'muted', text: 'You haven’t sent any feedback yet.' });
+  return [...head, form, el('h2', { text: 'Your feedback' }), list];
+}
+
+async function viewAdmin() {
+  if (!state.profile?.is_admin) return [el('h1', { text: 'Admin' }), el('p', { class: 'muted', text: 'Only the site owner can see this page.' })];
+  const [{ data: props, error: pe }, { data: fb }] = await Promise.all([
+    state.sb.from('proposals').select('*').order('created_at', { ascending: false }).limit(100),
+    state.sb.from('feedback').select('id, category, body, page, created_at, status, proposal_key, profiles(display_name)').order('created_at', { ascending: false }).limit(100),
+  ]);
+  if (pe) return [el('h1', { text: 'Admin' }), el('p', { class: 'form-msg err', text: 'Could not load proposals. Has supabase/05_feedback.sql been run? ' + pe.message })];
+  const fbById = new Map((fb || []).map((f) => [f.id, f]));
+  const decide = async (p, decision, noteEl) => {
+    const { error } = await state.sb.from('proposals').update({ decision, decision_note: noteEl.value.trim() || null }).eq('key', p.key);
+    if (error) window.alert(error.message); else route();
+  };
+  const WORK = { not_started: 'Not started', pr_open: 'Change prepared — waiting for you to merge', merged: 'Live', closed: 'Closed' };
+  const card = (p) => {
+    const note = el('input', { type: 'text', maxlength: '500', placeholder: 'Note to the team (optional)', value: p.decision_note || '' });
+    return el('div', { class: 'card' },
+      el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, el('h3', { style: 'margin:0', text: p.title }),
+        el('span', { class: 'pill pill-' + (p.decision === 'approved' ? 'correct' : p.decision === 'rejected' ? 'wrong' : 'open'), text: { pending: 'Waiting for your decision', approved: 'Approved', rejected: 'Rejected' }[p.decision] }),
+        p.decision === 'approved' ? el('span', { class: 'pill', text: WORK[p.work_status] || p.work_status }) : null),
+      el('dl', { class: 'kv' },
+        p.problem ? [el('dt', { text: 'Problem' }), el('dd', { text: p.problem })] : null,
+        el('dt', { text: 'Suggestion' }), el('dd', { text: p.suggestion }),
+        el('dt', { text: 'Impact · effort · risk' }), el('dd', { text: [p.impact, p.effort, p.risk].map((x) => x || '—').join(' · ') }),
+        p.agent_note ? [el('dt', { text: 'Team note' }), el('dd', { text: p.agent_note })] : null,
+        p.pr_url && safeUrl(p.pr_url) ? [el('dt', { text: 'Prepared change' }), el('dd', {}, el('a', { href: p.pr_url, target: '_blank', rel: 'noopener noreferrer', text: 'Open on GitHub (preview, then merge to make it live)' }))] : null,
+        (p.feedback_ids || []).length ? [el('dt', { text: 'Based on feedback' }), el('dd', {}, ...p.feedback_ids.map((id) => { const f = fbById.get(id); return el('div', { class: 'meta', text: f ? `#${id} ${f.profiles?.display_name || 'member'}: “${f.body.slice(0, 160)}${f.body.length > 160 ? '…' : ''}”` : `#${id}` }); }))] : null),
+      p.decision === 'pending' || p.decision === 'rejected'
+        ? el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' }, note,
+          el('button', { class: 'btn btn-small', type: 'button', onclick: () => decide(p, 'approved', note) }, 'Approve'),
+          p.decision === 'pending' ? el('button', { class: 'btn btn-small btn-danger', type: 'button', onclick: () => decide(p, 'rejected', note) }, 'Reject') : null)
+        : p.work_status === 'not_started' ? el('div', { style: 'margin-top:8px' }, el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: () => decide(p, 'pending', note) }, 'Undo approval')) : null);
+  };
+  const pending = (props || []).filter((p) => p.decision === 'pending');
+  const rest = (props || []).filter((p) => p.decision !== 'pending');
+  return [
+    el('h1', { text: 'Admin: suggestions from the AI team' }),
+    el('p', { class: 'lede', text: 'The team turns members’ feedback into suggestions twice a week. Nothing changes on the site unless you approve it here — and even then the team only prepares the change on GitHub with a preview. It goes live when you merge it.' }),
+    el('h2', { text: `Waiting for your decision (${pending.length})` }),
+    pending.length ? el('div', { class: 'post-list' }, ...pending.map(card)) : el('p', { class: 'muted', text: 'Nothing waiting. New suggestions arrive on Mondays and Thursdays.' }),
+    el('h2', { text: 'Decided' }),
+    rest.length ? el('div', { class: 'post-list' }, ...rest.map(card)) : el('p', { class: 'muted', text: 'No decisions yet.' }),
+    el('h2', { text: 'Latest feedback from members' }),
+    (fb || []).length ? el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['When', 'Member', 'Type', 'Feedback', 'Status', ''].map((h) => el('th', { text: h })))),
+      el('tbody', {}, ...fb.map((f) => el('tr', {}, el('td', { text: fmtTime(f.created_at) }), el('td', { text: f.profiles?.display_name || 'member' }), el('td', { text: f.category }),
+        el('td', { class: 'call-row-reason', text: f.body + (f.page ? ` (page: ${f.page})` : '') }), el('td', { text: FB_STATUS[f.status] || f.status }),
+        el('td', {}, el('button', { class: 'btn btn-small btn-danger', type: 'button', title: 'Delete (e.g. spam)', onclick: async () => { if (window.confirm('Delete this feedback?')) { await state.sb.from('feedback').delete().eq('id', f.id); route(); } } }, '×')))))))
+      : el('p', { class: 'muted', text: 'No feedback yet.' }),
+  ];
+}
+
 /* ---------------- router ---------------- */
 async function route() {
   const h = (location.hash || '#today').slice(1);
@@ -550,6 +627,8 @@ async function route() {
     else if (page === 'community') nodes = await viewCommunity();
     else if (page === 'post') nodes = await viewPost(Number(arg));
     else if (page === 'wishes') nodes = await viewWishes();
+    else if (page === 'feedback') nodes = await viewFeedback();
+    else if (page === 'admin') nodes = await viewAdmin();
     else if (page === 'method') nodes = viewMethod();
     else nodes = viewToday();
   } catch (e) { console.error(e); nodes = [el('p', { class: 'form-msg err', text: 'Something went wrong loading this page.' })]; }

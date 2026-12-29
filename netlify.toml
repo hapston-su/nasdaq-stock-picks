@@ -1,5 +1,8 @@
 [build]
   publish = "."
+  # Netlify charges credits per production deploy. Daily data commits (data/*.json) don't need one:
+  # the site reads data straight from GitHub. Exit code 0 = skip this build.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)data'"
 
 # Always fetch the newest picks after each daily deploy.
 [[headers]]

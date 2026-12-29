@@ -78,8 +78,15 @@ function statCard(label, value, sub, cls) {
 
 /* ---------------- data ---------------- */
 async function loadData() {
+  // Daily updates are committed to GitHub without a Netlify deploy, so read them from GitHub first
+  // (refreshed within ~5 minutes); fall back to the copy deployed with the site.
+  const GH = 'https://raw.githubusercontent.com/hapston-su/nasdaq-stock-picks/main/data/';
   const bust = '?t=' + Math.floor(Date.now() / 60000);
-  const [c, b] = await Promise.all([fetch('data/calls.json' + bust).then((r) => r.json()), fetch('data/briefs.json' + bust).then((r) => r.json())]);
+  const get = async (name) => {
+    try { const r = await fetch(GH + name + bust, { cache: 'no-store' }); if (r.ok) return await r.json(); } catch { /* fall back */ }
+    return (await fetch('data/' + name + bust)).json();
+  };
+  const [c, b] = await Promise.all([get('calls.json'), get('briefs.json')]);
   state.calls = (c.calls || []).map((x) => ({ ...x, sources: Array.isArray(x.sources) ? x.sources : String(x.sources || '').split(/[;\s]+/).filter(Boolean) }));
   state.briefs = (b.briefs || []).slice().sort((a, b2) => String(b2.date).localeCompare(String(a.date)));
   document.getElementById('data-stamp').textContent = c.updated_at ? 'Research last published ' + fmtTime(c.updated_at) + '.' : '';

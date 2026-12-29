@@ -25,6 +25,14 @@ for d, cs in by_date.items():
         if c.get("is_pick") and c.get("exchange") != "NASDAQ": errs.append(f"{c['id']}: pick must be NASDAQ-listed")
 for b in briefs:
     if not b.get("date"): errs.append("brief without date")
+    if b.get("missed"):
+        if b["date"] in by_date: errs.append(f"{b['date']}: marked missed but has calls")
+        if not b.get("note"): errs.append(f"{b['date']}: missed edition needs a short note")
+rl = root / "data/run_log.json"
+if rl.exists():
+    for r in json.loads(rl.read_text()).get("runs", []):
+        if not r.get("run_at") or r.get("status") not in ("published", "scored_only", "nothing_to_do", "missed", "partial", "failed"):
+            errs.append(f"run_log: bad entry {r}")
 import datetime as _dt
 by_ticker = {}
 for c in sorted(calls, key=lambda x: x["date"]):

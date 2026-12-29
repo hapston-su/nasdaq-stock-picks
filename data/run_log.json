@@ -1,0 +1,25 @@
+{
+  "runs": [
+    {
+      "run_at": "2026-12-24T23:17:00Z",
+      "edition": "2026-12-24",
+      "status": "missed",
+      "by": "daily task",
+      "note": "Scheduled run left no commit; cause unknown."
+    },
+    {
+      "run_at": "2026-12-28T23:17:00Z",
+      "edition": "2026-12-28",
+      "status": "missed",
+      "by": "daily task",
+      "note": "Scheduled run left no commit; cause unknown."
+    },
+    {
+      "run_at": "2026-12-29T06:40:00Z",
+      "edition": "2026-12-28",
+      "status": "published",
+      "by": "manual (chat)",
+      "note": "Published before the Dec 29 open."
+    }
+  ]
+}

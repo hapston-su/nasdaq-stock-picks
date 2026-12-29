@@ -11,7 +11,7 @@ export async function syncDeskData(base) {
   const log = [];
 
   const repliesFile = await load('data/desk_replies.json');
-  const cutoff = Date.now() - 14 * 864e5;
+  const cutoff = Date.now() - 120 * 864e5; // long window so replies saved during an outage are still posted afterwards
   const fresh = (repliesFile?.replies || []).filter((r) => r && r.key && r.body && Date.parse(r.created_at || 0) > cutoff);
   if (fresh.length) {
     const keys = fresh.map((r) => `"${String(r.key).replace(/"/g, '')}"`).join(',');

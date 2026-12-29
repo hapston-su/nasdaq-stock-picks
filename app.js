@@ -89,6 +89,7 @@ async function loadData() {
   const [c, b] = await Promise.all([get('calls.json'), get('briefs.json')]);
   state.calls = (c.calls || []).map((x) => ({ ...x, sources: Array.isArray(x.sources) ? x.sources : String(x.sources || '').split(/[;\s]+/).filter(Boolean) }));
   state.briefs = (b.briefs || []).slice().sort((a, b2) => String(b2.date).localeCompare(String(a.date)));
+  state.realBriefs = state.briefs.filter((x) => !x.missed);
   document.getElementById('data-stamp').textContent = c.updated_at ? 'Research last published ' + fmtTime(c.updated_at) + '.' : '';
 }
 const picks = () => state.calls.filter((c) => c.is_pick).sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -247,7 +248,7 @@ function viewToday() {
   const date = latestDate();
   if (!date) return [el('h1', { text: 'Nasdaq Pick of the Day' }), el('p', { class: 'muted', text: 'The first pick is published after the next US market close.' })];
   const pick = picks().find((p) => p.date === date) || picks()[0];
-  const brief = state.briefs.find((b) => b.date === date) || state.briefs[0];
+  const brief = state.realBriefs.find((b) => b.date === date) || state.realBriefs[0];
   const others = state.calls.filter((c) => c.date === date && !c.is_pick);
   const out = [el('p', { class: 'muted', style: 'margin:0', text: `Edition for ${fmtDate(date)} · based on that day’s closing prices` }), el('h1', { text: 'Nasdaq Pick of the Day' }),
     el('p', { class: 'lede' }, 'One stock a day, explained in plain words — and every result shown afterwards, right or wrong. ', el('a', { href: '#method' }, 'New to stocks? Start here.'))];
@@ -321,6 +322,9 @@ function viewHistory() {
       statCard('All 10 daily views: right', sa.hit == null ? 'No results yet' : sa.hit + '%', `${sa.scored} views checked so far`),
       statCard('Waiting for a result', String(sp.open), 'checked 5 trading days after the pick')),
     el('div', { class: 'card' }, el('h3', { text: 'How often the pick was right, over time' }), hitChart(pk)),
+    ...(() => { const missed = state.briefs.filter((b) => b.missed).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      return missed.length ? [el('div', { class: 'note changed-box' }, el('b', { text: 'Missed editions: ' }),
+        ...missed.flatMap((m, i) => [i ? ' · ' : '', `${fmtDate(m.date)}${m.note ? ' — ' + m.note : ''}`]))] : []; })(),
     el('h2', { text: state.showAll ? 'All 10 daily views' : 'All picks' }),
     el('div', { class: 'filters' },
       ...sectors.map((s) => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(s === state.historyFilter), onclick: () => { state.historyFilter = s; route(); } }, s)),

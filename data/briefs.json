@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T09:12:08Z",
+  "updated_at": "2026-12-29T06:07:53Z",
   "briefs": [
     {
       "date": "2026-12-22",
@@ -55,6 +55,32 @@
           "index": "Nasdaq-100",
           "close": 27865.04,
           "change_pct": 1.25
+        }
+      ]
+    },
+    {
+      "date": "2026-12-28",
+      "headline": "Stocks dipped slightly after a US strike on Cuba and fresh weakness in chip stocks, while discount retailers gained.",
+      "plain_summary": "US stocks fell a little on the first day after Christmas. Big tech and chip companies dropped after news of a US military strike on Cuba and a new law limiting chip sales to China, while steady companies like discount stores went up.",
+      "market_summary": "The S&P 500 fell 0.16% to 7,418.97, the Nasdaq Composite lost 0.38% to 25,090.63 and the Dow slipped 0.11% to 50,481.92. A US strike on Cuba's drone and missile program briefly pushed Brent oil above $82 before crude settled near $80. Chip stocks fell after the President said he would let the AI-chip export law take effect without signing it; Micron lost 1.8%. Dollar Tree (+4.3%) led the S&P 500 as defensive retailers gained, while Moderna (-6.4%) and Coinbase (-3.6%, after a Christmas Day hack) fell. The 10-year Treasury yield stayed near 5.04%.",
+      "themes": "Investors moved from big tech toward steady, everyday-spending companies. The chip export law is now settled, so the focus shifts to China's response. Fed meeting minutes on Dec 30 and thin year-end trading could cause bigger swings than usual. Readers' wish researched: SpaceX (SPCX), the most-voted company on the Wishlist (1 vote); the top vote, IBIT, is a bitcoin fund rather than a company, so it was skipped.",
+      "scoring_summary": "No calls were due today. The first results (the Dec 22 calls) are checked on Dec 30.",
+      "lessons": "No scored results yet, so these are working rules: (1) no High confidence for chip stocks while China's response to the export law is unknown; (2) don't chase one-day jumps (Dollar Tree) or bet hard against one-day drops; (3) a readers' wish gets the same tough review as any other stock. Note: this edition was published on Dec 29 before the US market opened. The Dec 24 edition was missed and is not filled in afterwards, because writing it now would use knowledge of what happened since.",
+      "snapshot": [
+        {
+          "index": "Nasdaq Composite",
+          "close": 25090.63,
+          "change_pct": -0.38
+        },
+        {
+          "index": "S&P 500",
+          "close": 7418.97,
+          "change_pct": -0.16
+        },
+        {
+          "index": "Dow Jones",
+          "close": 50481.92,
+          "change_pct": -0.11
         }
       ]
     }

@@ -1,4 +1,11 @@
 {
-  "updated_at": null,
-  "replies": []
+  "updated_at": "2026-12-30T10:33:15Z",
+  "replies": [
+    {
+      "key": "post-1",
+      "post_id": 1,
+      "created_at": "2026-12-30T10:33:15Z",
+      "body": "Thanks for asking, Happy. Short answer: the team is not saying \"buy and keep\" today. Our call in the Dec 29 edition is Avoid for the next 5 trading days (until Jan 6), with low confidence.\n\nWhat IREN does: it runs large data centers and rents out computing power for AI, with signed contracts that include Microsoft. If those centers get built and filled on time, revenue could grow a lot over the next few years. That is the long-term scope.\n\nWhat worries us: the shares are about 80% below June's high (closed at $14.12 on Dec 29). The company still needs billions of dollars to finish building, and that money may come from selling new shares or taking on debt, which can push the price down for existing owners. Until the funding is clear, the stock can swing a lot in either direction.\n\nFor a beginner: if you believe in the long-term AI story, a common approach is to keep it a small part of your money and buy in small steps over time instead of all at once. Watch for funding news and the results due around Feb 4.\n\nOur calls only look 5 trading days ahead; we don't give buy-and-hold advice, and this is not personal financial advice."
+    }
+  ]
 }

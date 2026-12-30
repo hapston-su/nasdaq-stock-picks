@@ -678,6 +678,62 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 
+/* ---------------- market clock (Nasdaq/NYSE hours, shown in the visitor's own time zone) ---------------- */
+const MKT = {
+  holidays: new Set(['2026-01-01','2026-01-19','2026-02-16','2026-04-03','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-11-26','2026-12-25',
+    '2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24']),
+  early: new Set(['2026-11-27','2026-12-24','2027-11-26']), // closes 13:00 New York time
+};
+const nyParts = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(d).map((p) => [p.type, p.value]));
+const nyDate = (d) => { const p = nyParts(d); return `${p.year}-${p.month}-${p.day}`; };
+// The real moment when it is `hh:mm` on calendar day `ymd` in New York.
+function nyMoment(ymd, hh, mm) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  let t = Date.UTC(y, m - 1, d, hh, mm);
+  for (let i = 0; i < 2; i++) { const p = nyParts(new Date(t)); const shown = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute); t += Date.UTC(y, m - 1, d, hh, mm) - shown; }
+  return new Date(t);
+}
+const addDays = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const isTradingDay = (ymd) => { const wd = new Date(ymd + 'T12:00:00Z').getUTCDay(); return wd !== 0 && wd !== 6 && !MKT.holidays.has(ymd); };
+const session = (ymd) => ({ open: nyMoment(ymd, 9, 30), close: MKT.early.has(ymd) ? nyMoment(ymd, 13, 0) : nyMoment(ymd, 16, 0) });
+function marketStatus(now = new Date()) {
+  const today = nyDate(now);
+  if (isTradingDay(today)) {
+    const s = session(today);
+    if (now < s.open) return { state: 'pre', next: s.open, day: today };
+    if (now < s.close) return { state: 'open', next: s.close, early: MKT.early.has(today), day: today };
+  }
+  let d = addDays(today, 1);
+  while (!isTradingDay(d)) d = addDays(d, 1);
+  const why = !isTradingDay(today) ? (MKT.holidays.has(today) ? 'holiday' : 'weekend') : 'after';
+  return { state: 'closed', why, next: session(d).open, day: d };
+}
+const fmtLocal = (d, withDay) => new Intl.DateTimeFormat(undefined, { ...(withDay ? { weekday: 'short', day: 'numeric', month: 'short' } : {}), hour: '2-digit', minute: '2-digit' }).format(d);
+const fmtNY = (d) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).format(d);
+const fmtLeft = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)); const h = Math.floor(m / 60); return h >= 48 ? `${Math.round(h / 24)} days` : h ? `${h} h ${m % 60} min` : `${m} min`; };
+function renderMarketClock() {
+  const box = document.getElementById('market-clock');
+  if (!box) return;
+  const now = new Date(), s = marketStatus(now);
+  const sameDay = nyDate(s.next) === nyDate(now);
+  const when = `${fmtLocal(s.next, !sameDay)} your time (${fmtNY(s.next)} New York)`;
+  let dot, text;
+  if (s.state === 'open') { dot = 'open'; text = `Nasdaq is open — closes in ${fmtLeft(s.next - now)}, at ${when}${s.early ? ' (early close today)' : ''}.`; }
+  else if (s.state === 'pre') { dot = 'pre'; text = `Nasdaq opens in ${fmtLeft(s.next - now)}, at ${when}.`; }
+  else { dot = 'closed'; text = `Nasdaq is closed${s.why === 'holiday' ? ' today (US holiday)' : s.why === 'weekend' ? ' (weekend)' : ' for the day'}. Next open: ${when}.`; }
+  // When to expect the next edition: about 1-3 hours after the latest close.
+  const latest = state.realBriefs?.[0]?.date;
+  let lastClose = new Date(now); let d = nyDate(now);
+  if (!(isTradingDay(d) && now >= session(d).close)) { d = addDays(d, -1); while (!isTradingDay(d)) d = addDays(d, -1); }
+  lastClose = session(d).close;
+  const edition = latest === d ? `Today’s pick is based on the close of ${d}.`
+    : `The pick for the ${d} close is expected around ${fmtLocal(new Date(lastClose.getTime() + 3 * 36e5), nyDate(new Date(lastClose.getTime() + 3 * 36e5)) !== nyDate(now))} your time.`;
+  box.replaceChildren(el('div', { class: 'wrap market-clock-in' }, el('span', { class: 'mc-dot mc-' + dot, 'aria-hidden': 'true' }), el('span', { text: text + ' ' }), el('span', { class: 'muted', text: edition })));
+}
+setInterval(renderMarketClock, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderMarketClock(); });
+
+
 // Tell the visitor log that a real browser ran this page (bots and link scanners usually don't).
 (() => {
   const m = document.cookie.match(/(?:^|;\s*)nsp_v=([0-9a-f-]{36})/i);
@@ -686,8 +742,10 @@ window.addEventListener('hashchange', route);
   try { fetch('/.netlify/functions/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: m[1] }), keepalive: true }); } catch { /* ignore */ }
 })();
 (async () => {
+  renderMarketClock();
   try { await loadData(); } catch (e) { view.replaceChildren(el('p', { class: 'form-msg err', text: 'Could not load the picks data.' })); return; }
   await initSupabase();
   renderAccount();
+  renderMarketClock();
   route();
 })();

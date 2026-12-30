@@ -20,6 +20,20 @@
       "status": "published",
       "by": "manual (chat)",
       "note": "Published before the Dec 29 open."
+    },
+    {
+      "run_at": "2026-12-29T23:17:56Z",
+      "edition": "2026-12-29",
+      "status": "failed",
+      "by": "daily task",
+      "note": "Scheduled run left no commit; it may be waiting for an approval in its own chat."
+    },
+    {
+      "run_at": "2026-12-30T10:18:12Z",
+      "edition": "2026-12-29",
+      "status": "published",
+      "by": "manual (chat)",
+      "note": "Published on Dec 30 before the US open."
     }
   ]
 }

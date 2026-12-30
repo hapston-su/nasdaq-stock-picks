@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T06:07:53Z",
+  "updated_at": "2026-12-30T10:18:12Z",
   "briefs": [
     {
       "date": "2026-12-22",
@@ -88,6 +88,32 @@
       "date": "2026-12-24",
       "missed": true,
       "note": "the research run did not publish that day; it is not filled in afterwards, because a prediction written later would use hindsight."
+    },
+    {
+      "date": "2026-12-29",
+      "headline": "Stocks slipped for a second day as big tech and chip stocks fell again; cybersecurity shares rallied.",
+      "plain_summary": "US stocks fell a little again, pulled down by big technology and chip companies. Investors are nervous about a new law limiting chip sales to China and rising interest rates, while companies that protect against cyberattacks went up.",
+      "market_summary": "The S&P 500 fell 0.34% to 7,393.40, the Nasdaq Composite dropped 0.61% to 24,936.33 and the Dow slipped 0.05% to 50,455.94. Chip stocks fell ahead of the export law taking effect Friday; Micron lost 4.5% after the Pentagon removed Chinese rival CXMT from a blacklist, and Alphabet fell 1.6% after disclosing that Gemini AI code was copied. Cybersecurity stocks rose (Okta +5%), IonQ jumped 8.4% on joining the S&P MidCap 400, and Moderna gained 6.9% on a patent win. The 10-year Treasury yield rose to about 5.07% after weak demand at a bond auction.",
+      "themes": "The chip export law becomes law on Jan 1, and China's response is the next unknown. Rising bond yields are weighing on expensive tech stocks; some traders noted the S&P 500's 50-day average falling below its 200-day average, a sign of a weakening trend. Fed meeting minutes come out on Dec 30. Readers' wish researched: IREN (1 vote); SpaceX was covered on Dec 28, and IBIT is a fund, not a company.",
+      "scoring_summary": "No calls were due today. The Dec 22 calls are checked after the Dec 30 close.",
+      "lessons": "No scored results yet, so these are working rules: (1) no High confidence for chip stocks while China's response to the export law is unknown; (2) don't chase one-day jumps from index news or hot themes (IonQ, Okta); (3) keep a view across days unless something really changes — Micron and Alphabet keep their Expect up views at lower prices. Note: this edition was published on Dec 30 before the US market opened; the scheduled run on Dec 29 did not publish.",
+      "snapshot": [
+        {
+          "index": "Nasdaq Composite",
+          "close": 24936.33,
+          "change_pct": -0.61
+        },
+        {
+          "index": "S&P 500",
+          "close": 7393.4,
+          "change_pct": -0.34
+        },
+        {
+          "index": "Dow Jones",
+          "close": 50455.94,
+          "change_pct": -0.05
+        }
+      ]
     }
   ]
 }

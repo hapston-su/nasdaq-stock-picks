@@ -574,6 +574,34 @@ async function viewFeedback() {
   return [...head, form, el('h2', { text: 'Your feedback' }), list];
 }
 
+/* Run health: the scheduled AI runs report each step to run_events (admin-only). */
+async function runHealth() {
+  const head = el('h1', { text: 'Admin: run health' });
+  const { data, error } = await state.sb.from('run_events').select('at, task, run_id, edition, stage, status, note').order('at', { ascending: false }).limit(200);
+  if (error) return [head, el('p', { class: 'form-msg err', text: 'Could not load the run log. Has supabase/07_run_events.sql been run? ' + error.message })];
+  const rank = { ok: 0, info: 0, warn: 1, error: 2, needs_human: 3 };
+  const runs = new Map();
+  for (const e of data || []) { const r = runs.get(e.run_id) || { id: e.run_id, task: e.task, edition: e.edition, events: [] }; r.events.push(e); r.edition = r.edition || e.edition; runs.set(e.run_id, r); }
+  const list = [...runs.values()].slice(0, 15);
+  const worst = (r) => r.events.reduce((w, e) => (rank[e.status] > rank[w] ? e.status : w), 'ok');
+  const finished = (r) => r.events.some((e) => e.stage === 'finished');
+  const label = (r) => { const w = worst(r); if (w === 'needs_human') return ['Needs you', 'wrong']; if (w === 'error') return ['Error', 'wrong']; if (!finished(r)) return ['Stopped before the end', 'wrong']; if (w === 'warn') return ['Finished with warnings', 'open']; return ['OK', 'correct']; };
+  const TASK = { daily: 'Daily edition', improve: 'Site improvement', watchdog: 'Watchdog', manual: 'Manual' };
+  const latest = state.realBriefs[0]?.date;
+  const alerts = list.filter((r) => ['Needs you', 'Error', 'Stopped before the end'].includes(label(r)[0]));
+  return [head,
+    el('p', { class: 'lede', text: `Latest published edition: ${latest || 'none'}. Each scheduled run reports every step here; the watchdog checks after each night’s run, retries a failed one, and sends you a notification when something needs attention.` }),
+    alerts.length ? el('p', { class: 'form-msg err', text: `${alerts.length} recent run(s) need a look — see below.` }) : null,
+    list.length ? el('div', { class: 'post-list' }, ...list.map((r) => {
+      const [txt, cls] = label(r); const last = r.events[0];
+      return el('details', { class: 'card' },
+        el('summary', {}, el('b', { text: TASK[r.task] || r.task }), ` · ${fmtTime(r.events[r.events.length - 1].at)}${r.edition ? ' · edition ' + r.edition : ''} · `, el('span', { class: 'pill pill-' + cls, text: txt }), ` · last step: ${last.stage}`),
+        el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['When', 'Step', 'Status', 'Note'].map((h) => el('th', { text: h })))),
+          el('tbody', {}, ...[...r.events].reverse().map((e) => el('tr', {}, el('td', { text: fmtTime(e.at) }), el('td', { text: e.stage }), el('td', { text: e.status }), el('td', { class: 'call-row-reason', text: e.note || '' })))))));
+    })) : el('p', { class: 'muted', text: 'No runs reported yet. Runs start reporting from tonight.' }),
+  ];
+}
+
 async function viewAdmin() {
   if (!state.profile?.is_admin) return [el('h1', { text: 'Admin' }), el('p', { class: 'muted', text: 'Only the site owner can see this page.' })];
   const [{ data: props, error: pe }, { data: fb }] = await Promise.all([
@@ -606,9 +634,11 @@ async function viewAdmin() {
           p.decision === 'pending' ? el('button', { class: 'btn btn-small btn-danger', type: 'button', onclick: () => decide(p, 'rejected', note) }, 'Reject') : null)
         : p.work_status === 'not_started' ? el('div', { style: 'margin-top:8px' }, el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: () => decide(p, 'pending', note) }, 'Undo approval')) : null);
   };
+  const health = await runHealth();
   const pending = (props || []).filter((p) => p.decision === 'pending');
   const rest = (props || []).filter((p) => p.decision !== 'pending');
   return [
+    ...health,
     el('h1', { text: 'Admin: suggestions from the AI team' }),
     el('p', { class: 'lede', text: 'The team turns members’ feedback into suggestions twice a week. Nothing changes on the site unless you approve it here — and even then the team only prepares the change on GitHub with a preview. It goes live when you merge it.' }),
     el('h2', { text: `Waiting for your decision (${pending.length})` }),

@@ -107,6 +107,7 @@ async function initSupabase() {
   } catch (e) { console.error('Supabase failed to load', e); state.sb = null; }
 }
 async function setSession(session) {
+  linkVisit(session);
   state.session = session || null;
   state.profile = null;
   if (session) {
@@ -734,13 +735,25 @@ setInterval(renderMarketClock, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderMarketClock(); });
 
 
-// Tell the visitor log that a real browser ran this page (bots and link scanners usually don't).
+// Tell the visitor log that a real browser ran this page (bots and link scanners usually don't),
+// and, once a member is signed in, link this visit to their account (shown only in the owner's visitor log).
+let visitKey = null, visitLinked = false;
+function pingSeen(token) {
+  if (!visitKey) return;
+  try { fetch('/.netlify/functions/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(token ? { k: visitKey, token } : { k: visitKey }), keepalive: true }); } catch { /* ignore */ }
+}
 (() => {
   const m = document.cookie.match(/(?:^|;\s*)nsp_v=([0-9a-f-]{36})/i);
   if (!m) return;
+  visitKey = m[1];
   document.cookie = 'nsp_v=; Max-Age=0; Path=/; SameSite=Lax; Secure';
-  try { fetch('/.netlify/functions/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: m[1] }), keepalive: true }); } catch { /* ignore */ }
+  pingSeen();
 })();
+function linkVisit(session) {
+  if (visitLinked || !session?.access_token) return;
+  visitLinked = true;
+  pingSeen(session.access_token);
+}
 (async () => {
   renderMarketClock();
   try { await loadData(); } catch (e) { view.replaceChildren(el('p', { class: 'form-msg err', text: 'Could not load the picks data.' })); return; }

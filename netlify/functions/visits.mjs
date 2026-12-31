@@ -32,7 +32,8 @@ export default async (request) => {
   const since = new Date(Date.now() - days * 864e5).toISOString();
   const cols = 'visited_at,ip,country,region,city,path,referrer,user_agent,is_bot';
   const q = (c) => `${url}/rest/v1/visits?select=${c}&visited_at=gte.${encodeURIComponent(since)}&order=visited_at.desc&limit=5000`;
-  let r = await fetch(q(cols + ',is_owner,ran_js'), { headers });
+  let r = await fetch(q(cols + ',is_owner,ran_js,user_id,member_name,member_email'), { headers });
+  if (!r.ok) r = await fetch(q(cols + ',is_owner,ran_js'), { headers }); // before 08_visit_members.sql is run
   if (!r.ok) r = await fetch(q(cols), { headers }); // before 04_visit_flags.sql is run
   if (!r.ok) {
     // Only shown after the correct password, so it is safe to explain what went wrong.
@@ -47,8 +48,10 @@ export default async (request) => {
   const fresh = Date.now() - 2 * 60e3;
   const all = (await r.json()).map((v) => ({ ...v, likely_bot: !!v.is_bot || (v.ran_js === false && Date.parse(v.visited_at) < fresh) }));
   const hideOwner = body.hideOwner !== false, includeBots = !!body.includeBots;
-  const rows = all.filter((v) => (!hideOwner || !v.is_owner) && (includeBots || !v.likely_bot));
+  const membersOnly = !!body.membersOnly;
+  const rows = all.filter((v) => (!hideOwner || !v.is_owner) && (includeBots || !v.likely_bot) && (!membersOnly || v.user_id));
   return json(200, { days, retentionDays: RETENTION_DAYS, rows: rows.slice(0, 2000),
     hidden: { own: all.filter((v) => v.is_owner).length, bots: all.filter((v) => v.likely_bot && !v.is_owner).length },
-    flagsReady: all.some((v) => 'is_owner' in v) || !all.length });
+    flagsReady: all.some((v) => 'is_owner' in v) || !all.length,
+    membersReady: all.some((v) => 'user_id' in v) || !all.length });
 };

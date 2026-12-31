@@ -31,12 +31,13 @@
         <button class="chip" type="button" data-days="90">90 days</button>
         <button class="chip" type="button" id="own-btn" aria-pressed="true">Hide my visits</button>
         <button class="chip" type="button" id="bots-btn" aria-pressed="false">Show likely bots</button>
+        <button class="chip" type="button" id="members-btn" aria-pressed="false">Signed-in members only</button>
         <button class="chip" type="button" id="csv-btn">Download CSV</button>
         <button class="chip" type="button" id="lock-btn">Lock</button>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date and time</th><th>IP address</th><th>Location</th><th>Page</th><th>Device / browser</th><th>Came from</th></tr></thead>
+          <thead><tr><th>Date and time</th><th>Member</th><th>IP address</th><th>Location</th><th>Page</th><th>Device / browser</th><th>Came from</th></tr></thead>
           <tbody id="log-rows"></tbody>
         </table>
       </div>

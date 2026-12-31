@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T10:18:12Z",
+  "updated_at": "2026-12-31T05:21:14Z",
   "briefs": [
     {
       "date": "2026-12-22",
@@ -112,6 +112,32 @@
           "index": "Dow Jones",
           "close": 50455.94,
           "change_pct": -0.05
+        }
+      ]
+    },
+    {
+      "date": "2026-12-30",
+      "headline": "Stocks fell for a third day after Fed minutes pointed to more interest-rate rises in 2027; cybersecurity shares rallied.",
+      "plain_summary": "US stocks fell again, the third day in a row. Notes from the US central bank's last meeting showed most officials expect to raise interest rates further, which usually weighs on share prices, especially tech. Cybersecurity companies rose after Google said hackers stole some of its AI code.",
+      "market_summary": "The S&P 500 fell 0.84% to 7,331.44, the Nasdaq Composite dropped 0.83% to 24,729.82 and the Dow lost 0.98% to 49,962.51, closing below 50,000. Minutes from the Fed's December meeting showed almost all officials expect further rate rises if the economy develops as expected. About 86% of S&P 500 stocks fell and all 11 sectors were lower; Nvidia fell 2.5% and Meta 2.3%. Cybersecurity stocks rose (CrowdStrike +3.4%, Zscaler +3.6%, Palo Alto +3.0%) after the Gemini code-theft news, and Snap jumped 5.7% on a settlement with US states.",
+      "themes": "Higher-for-longer interest rates are now the main worry: the 10-year Treasury yield is about 5.07% and futures price a likely rate rise in January. Investors are selling expensive AI and chip stocks and buying security names. No readers' wish was eligible this time: IREN and SpaceX were covered in the last 3 editions and IBIT is a fund. No changed views.",
+      "scoring_summary": "The Dec 22 calls were graded: 4 right (Amrize, Cadence, Gilead and Meta), 4 wrong (Anthropic, Coherent, Alphabet and Nvidia) and 1 flat (the pick, Amazon, -0.36%). The S&P 500 rose 0.18% over the same week. Tesla's Dec 30 closing price could not be verified, so that call stays open and is graded next run.",
+      "lessons": "(1) Two of the four misses were Stay away calls made right after a sharp one-day drop (Anthropic, Nvidia); both bounced. Today the team avoided Stay away calls on stocks that had just fallen hard. (2) Two misses were Expect up calls on tech hit by market-wide selling (Alphabet, Coherent); with rate-rise fears, only three Expect up calls survived review, all Low confidence. (3) Don't chase one-day theme jumps (the security stocks): all are Stay away. Note: this edition was published by hand on Dec 31 before the US market opened, because the scheduled run did not finish.",
+      "snapshot": [
+        {
+          "index": "Nasdaq Composite",
+          "close": 24729.82,
+          "change_pct": -0.83
+        },
+        {
+          "index": "S&P 500",
+          "close": 7331.44,
+          "change_pct": -0.84
+        },
+        {
+          "index": "Dow Jones",
+          "close": 49962.51,
+          "change_pct": -0.98
         }
       ]
     }

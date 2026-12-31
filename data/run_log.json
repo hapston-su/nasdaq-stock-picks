@@ -34,6 +34,20 @@
       "status": "published",
       "by": "manual (chat)",
       "note": "Published on Dec 30 before the US open."
+    },
+    {
+      "run_at": "2026-12-30T23:17:38Z",
+      "edition": "2026-12-30",
+      "status": "failed",
+      "by": "daily task",
+      "note": "Run started but reported no steps; it appears to be waiting for an approval in its own chat."
+    },
+    {
+      "run_at": "2026-12-31T05:21:14Z",
+      "edition": "2026-12-30",
+      "status": "published",
+      "by": "manual (chat)",
+      "note": "Published Dec 31 before the US open; Dec 22 calls graded (TSLA left open: close not verified)."
     }
   ]
 }

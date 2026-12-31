@@ -727,8 +727,10 @@ function renderMarketClock() {
   let lastClose = new Date(now); let d = nyDate(now);
   if (!(isTradingDay(d) && now >= session(d).close)) { d = addDays(d, -1); while (!isTradingDay(d)) d = addDays(d, -1); }
   lastClose = session(d).close;
+  const due = new Date(lastClose.getTime() + 3 * 36e5);
   const edition = latest === d ? `Today’s pick is based on the close of ${d}.`
-    : `The pick for the ${d} close is expected around ${fmtLocal(new Date(lastClose.getTime() + 3 * 36e5), nyDate(new Date(lastClose.getTime() + 3 * 36e5)) !== nyDate(now))} your time.`;
+    : now < due ? `The pick for the ${d} close is expected around ${fmtLocal(due, nyDate(due) !== nyDate(now))} your time.`
+    : `The pick for the ${d} close is running late. It is always published before the next open, or the day is marked as missed.`;
   box.replaceChildren(el('div', { class: 'wrap market-clock-in' }, el('span', { class: 'mc-dot mc-' + dot, 'aria-hidden': 'true' }), el('span', { text: text + ' ' }), el('span', { class: 'muted', text: edition })));
 }
 setInterval(renderMarketClock, 30000);

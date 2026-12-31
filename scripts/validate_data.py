@@ -16,6 +16,11 @@ for c in calls:
     if c.get("outcome") not in (None, "Correct", "Wrong", "Flat"): errs.append(f"{cid}: bad outcome")
     if c.get("outcome") and c.get("exit_price") is None: errs.append(f"{cid}: scored without exit_price")
     if not isinstance(c.get("sources", []), list): errs.append(f"{cid}: sources must be a list")
+    if c.get("kind") == "Big mover":
+        if c.get("call") not in ("Long", "Short"): errs.append(f"{cid}: a Big mover must be Long or Short (say which way it may move)")
+        if not (isinstance(c.get("entry"), (int, float)) and 10 <= c["entry"] < 100): errs.append(f"{cid}: a Big mover must be priced $10-99 at entry")
+        if c.get("is_pick"): errs.append(f"{cid}: a Big mover cannot be the pick")
+        if not c.get("catalyst_summary"): errs.append(f"{cid}: Big mover needs catalyst_summary (why it could move a lot)")
 by_date = {}
 for c in calls: by_date.setdefault(c["date"], []).append(c)
 for d, cs in by_date.items():
@@ -23,6 +28,7 @@ for d, cs in by_date.items():
     if n != 1: errs.append(f"{d}: expected exactly 1 pick, found {n}")
     for c in cs:
         if c.get("is_pick") and c.get("exchange") != "NASDAQ": errs.append(f"{c['id']}: pick must be NASDAQ-listed")
+    if sum(1 for c in cs if c.get("kind") == "Big mover") > 5: errs.append(f"{d}: at most 5 Big movers per edition")
 for b in briefs:
     if not b.get("date"): errs.append("brief without date")
     if b.get("missed"):

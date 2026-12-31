@@ -231,7 +231,7 @@ function tvChart(c) {
 /* ---------------- views ---------------- */
 function callDetails(c) {
   const dl = el('dl', { class: 'kv' });
-  [['In plain words', 'simple_summary'], ['Why the team thinks this', 'thesis'], ['What the price chart shows', 'technical'], ['Is the business healthy?', 'fundamental'], ['What could move it this week', 'catalysts'], ['What could go wrong', 'risks'], ['The devil’s advocate (our sceptical reviewer)', 'reviewer_note']]
+  [['In plain words', 'simple_summary'], ['Why it could move a lot', 'catalyst_summary'], ['Why the team thinks this', 'thesis'], ['What the price chart shows', 'technical'], ['Is the business healthy?', 'fundamental'], ['What could move it this week', 'catalysts'], ['What could go wrong', 'risks'], ['The devil’s advocate (our sceptical reviewer)', 'reviewer_note']]
     .forEach(([label, k]) => { if (c[k]) dl.append(el('dt', { text: label }), el('dd', { text: c[k] })); });
   const src = (c.sources || []).map(safeUrl).filter(Boolean);
   if (src.length) dl.append(el('dt', { text: 'Sources' }), el('dd', {}, ...src.flatMap((u, i) => [i ? ' · ' : '', el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: new URL(u).hostname.replace(/^www\./, '') })])));
@@ -250,7 +250,8 @@ function viewToday() {
   if (!date) return [el('h1', { text: 'Nasdaq Pick of the Day' }), el('p', { class: 'muted', text: 'The first pick is published after the next US market close.' })];
   const pick = picks().find((p) => p.date === date) || picks()[0];
   const brief = state.realBriefs.find((b) => b.date === date) || state.realBriefs[0];
-  const others = state.calls.filter((c) => c.date === date && !c.is_pick);
+  const others = state.calls.filter((c) => c.date === date && !c.is_pick && c.kind !== 'Big mover');
+  const movers = state.calls.filter((c) => c.date === date && c.kind === 'Big mover');
   const out = [el('p', { class: 'muted', style: 'margin:0', text: `Edition for ${fmtDate(date)} · based on that day’s closing prices` }), el('h1', { text: 'Nasdaq Pick of the Day' }),
     el('p', { class: 'lede' }, 'One stock a day, explained in plain words — and every result shown afterwards, right or wrong. ', el('a', { href: '#method' }, 'New to stocks? Start here.'))];
   if (brief?.snapshot?.length) {
@@ -283,6 +284,15 @@ function viewToday() {
           el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker })), el('td', { text: c.company }), el('td', {}, callPill(c.call), c.changed_view ? ' ' : null, changedPill(c)), el('td', { text: c.confidence, title: CONF_HELP[c.confidence] || '' }),
           el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.target) }), el('td', { class: 'call-row-reason', text: c.simple_summary || ((c.thesis || '').split('. ')[0] + '.') })))))));
   }
+  if (movers.length) {
+    out.push(el('h2', { text: 'Big movers to watch ($10–99)' }),
+      el('p', { class: 'muted', style: 'margin-top:-6px', text: 'Stocks priced between $10 and $99 with a clear reason to move a lot this week — results, a court decision, an index change, a big swing. Bigger possible gains also mean bigger possible losses, so these are for watching and learning, not a buy list. Each one is checked after 5 trading days like every other view.' }),
+      el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Stock', 'Which way', 'Price', 'Hoped-for', 'Give up at', 'Why it could move'].map((h, i) => el('th', { class: i >= 2 && i <= 4 ? 'num' : null, text: h })))),
+        el('tbody', {}, ...movers.map((c) => el('tr', { class: 'clickable', onclick: () => { location.hash = 'call/' + c.id; } },
+          el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker }), el('div', { class: 'meta', text: c.company })), el('td', {}, callPill(c.call), ' ', confPill(c.confidence), c.changed_view ? ' ' : null, changedPill(c), outPill(c.outcome)),
+          el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.target) }), el('td', { class: 'num', text: usd(c.stop) }),
+          el('td', { class: 'call-row-reason', text: c.catalyst_summary || c.simple_summary || '' })))))));
+  }
   return out;
 }
 
@@ -305,13 +315,13 @@ function hitChart(list) {
 }
 
 function viewHistory() {
-  const all = state.calls, pk = picks(), sp = stats(pk), sa = stats(all);
+  const all = state.calls, pk = picks(), sp = stats(pk), sa = stats(all.filter((c) => c.kind !== 'Big mover')), sb = stats(all.filter((c) => c.kind === 'Big mover'));
   const base = state.showAll ? all.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.is_pick - a.is_pick)) : pk;
   const sectors = ['All', ...Array.from(new Set(base.map((c) => c.sector).filter(Boolean))).sort()];
   if (!sectors.includes(state.historyFilter)) state.historyFilter = 'All';
   const rows = base.filter((c) => state.historyFilter === 'All' || c.sector === state.historyFilter);
   const tbody = el('tbody', {}, ...rows.map((c) => el('tr', { class: 'clickable', onclick: () => { location.hash = 'call/' + c.id; } },
-    el('td', { text: fmtDate(c.date) }), el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker }), c.is_pick && state.showAll ? el('span', { class: 'meta', text: ' ★ pick' }) : null),
+    el('td', { text: fmtDate(c.date) }), el('td', {}, el('a', { href: '#call/' + c.id, text: c.ticker }), c.is_pick && state.showAll ? el('span', { class: 'meta', text: ' ★ pick' }) : null, c.kind === 'Big mover' ? el('span', { class: 'meta', text: ' ⚡ big mover' }) : null),
     el('td', { text: c.sector || '' }), el('td', {}, callPill(c.call), c.changed_view ? ' ' : null, changedPill(c)), el('td', { class: 'num', text: usd(c.entry) }), el('td', { class: 'num', text: usd(c.exit_price) }),
     el('td', { class: 'num ' + tone(c.return_pct), text: pct(c.return_pct) }), el('td', { class: 'num', text: pct(c.spy_return_pct) }), el('td', {}, outPill(c.outcome)))));
   return [
@@ -321,7 +331,8 @@ function viewHistory() {
       statCard('How often the pick was right', sp.hit == null ? 'No results yet' : sp.hit + '%', `${sp.right} right · ${sp.wrong} wrong · ${sp.flat} no clear move`),
       statCard('Average gain per pick', pct(sp.avgRet), 'Just owning the S&P 500 instead: ' + pct(sp.avgSpy), tone(sp.avgRet)),
       statCard('All 10 daily views: right', sa.hit == null ? 'No results yet' : sa.hit + '%', `${sa.scored} views checked so far`),
-      statCard('Waiting for a result', String(sp.open), 'checked 5 trading days after the pick')),
+      statCard('Waiting for a result', String(sp.open), 'checked 5 trading days after the pick'),
+      sb.scored || sb.open ? statCard('Big movers ($10–99): right', sb.hit == null ? 'No results yet' : sb.hit + '%', `${sb.scored} checked · ${sb.open} waiting`) : null),
     el('div', { class: 'card' }, el('h3', { text: 'How often the pick was right, over time' }), hitChart(pk)),
     ...(() => { const missed = state.briefs.filter((b) => b.missed).sort((a, b) => String(b.date).localeCompare(String(a.date)));
       return missed.length ? [el('div', { class: 'note changed-box' }, el('b', { text: 'Missed editions: ' }),
@@ -340,7 +351,7 @@ function viewCall(id) {
   return [
     el('p', { class: 'muted', style: 'margin:0' }, el('a', { href: c.is_pick ? '#history' : '#today' }, '← Back'), ` · ${fmtDate(c.date)} edition`),
     el('h1', {}, `${c.ticker} — ${c.company}`),
-    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, c.is_pick ? el('span', { class: 'pill', text: '★ Nasdaq Pick of the Day' }) : el('span', { class: 'pill', text: c.kind === 'Mover' ? 'Big mover today' : 'Large, well-known company' }), c.requested ? el('span', { class: 'pill', text: 'Requested by readers' }) : null, changedPill(c), callPill(c.call), confPill(c.confidence), outPill(c.outcome)),
+    el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px' }, c.is_pick ? el('span', { class: 'pill', text: '★ Nasdaq Pick of the Day' }) : el('span', { class: 'pill', text: c.kind === 'Big mover' ? 'Big mover to watch ($10–99)' : c.kind === 'Mover' ? 'Big mover today' : 'Large, well-known company' }), c.requested ? el('span', { class: 'pill', text: 'Requested by readers' }) : null, changedPill(c), callPill(c.call), confPill(c.confidence), outPill(c.outcome)),
     changedBox(c),
     el('div', { class: 'hero' },
       el('div', { class: 'card' },
